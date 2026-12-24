@@ -41,7 +41,6 @@ class WeatherVisualView @JvmOverloads constructor(
                 animPhase += 0.045f
                 if (animPhase > 628.3f) animPhase = 0f
                 invalidate()
-                // Smooth ~16 FPS for minimal CPU/RAM usage on 2GB tablet
                 handler.postDelayed(this, 60L)
             }
         }
@@ -95,6 +94,11 @@ class WeatherVisualView @JvmOverloads constructor(
     private var cachedWidth = 0
     private var cachedHeight = 0
     private var gradientDirty = true
+
+    fun setDayTheme(dayMode: Boolean) {
+        strokePaint.color = Color.parseColor(if (dayMode) "#6694A3B8" else "#33FFFFFF")
+        invalidate()
+    }
 
     fun updateWeather(result: WeatherResult) {
         tempC = result.tempC
@@ -173,10 +177,8 @@ class WeatherVisualView @JvmOverloads constructor(
         val saveCount = canvas.save()
         canvas.clipPath(clipPath)
 
-        // 1. Natural sky gradient background
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
 
-        // 2. Natural animated weather elements on the left side
         val sceneCenterX = width * 0.24f
         val sceneCenterY = height * 0.50f
         val baseSize = min(width * 0.34f, height * 0.72f)
@@ -218,7 +220,6 @@ class WeatherVisualView @JvmOverloads constructor(
             }
         }
 
-        // 3. Temperature & interactive details on the right side
         val rightEdge = width - (16f * resources.displayMetrics.density)
         tempPaint.textSize = (height * 0.44f).coerceIn(28f, 64f)
         descPaint.textSize = (height * 0.18f).coerceIn(14f, 24f)
@@ -251,11 +252,9 @@ class WeatherVisualView @JvmOverloads constructor(
 
     private fun drawSun(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
         val pulse = 1f + 0.06f * sin(animPhase * 1.4f)
-        // Outer warm halo
         glowPaint.color = Color.parseColor("#44FBBF24")
         canvas.drawCircle(cx, cy, radius * 1.45f * pulse, glowPaint)
 
-        // Rotating sun rays
         rayPaint.color = Color.parseColor("#FDE047")
         rayPaint.strokeWidth = (radius * 0.14f).coerceAtLeast(3f)
         val rayCount = 8
@@ -272,7 +271,6 @@ class WeatherVisualView @JvmOverloads constructor(
             )
         }
 
-        // Core sun disc
         sunPaint.color = Color.parseColor("#FACC15")
         canvas.drawCircle(cx, cy, radius * 0.88f, sunPaint)
         sunPaint.color = Color.parseColor("#FEF08A")
@@ -286,7 +284,6 @@ class WeatherVisualView @JvmOverloads constructor(
         sunPaint.color = Color.parseColor("#FEF3C7")
         canvas.drawCircle(cx, cy, radius, sunPaint)
 
-        // Cut-out circle matching night sky to form crescent
         sunPaint.color = Color.parseColor("#131838")
         canvas.drawCircle(cx + radius * 0.36f, cy - radius * 0.22f, radius * 0.85f, sunPaint)
     }

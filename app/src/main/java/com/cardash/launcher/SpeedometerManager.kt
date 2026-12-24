@@ -11,18 +11,18 @@ class SpeedometerManager(
     context: Context,
     private val onSpeedUpdate: (Int) -> Unit,
     private val onGpsStateChanged: (Boolean) -> Unit,
-    private val onLocationReady: (Double, Double) -> Unit
+    private val onLocationFix: (Location) -> Unit,
+    private val onWeatherCoordinatesReady: (Double, Double) -> Unit
 ) {
     private val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     private var lastWeatherUpdateMillis = 0L
-    private var lastLat: Double? = null
-    private var lastLon: Double? = null
+    private var lastLocation: Location? = null
 
     private val gpsListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             onGpsStateChanged(true)
-            lastLat = location.latitude
-            lastLon = location.longitude
+            lastLocation = location
+            onLocationFix(location)
 
             val speedKmh = if (location.hasSpeed()) (location.speed * 3.6f).roundToInt() else 0
             onSpeedUpdate(if (speedKmh < 3) 0 else speedKmh)
@@ -30,7 +30,7 @@ class SpeedometerManager(
             val now = System.currentTimeMillis()
             if (now - lastWeatherUpdateMillis > 15 * 60 * 1000L) {
                 lastWeatherUpdateMillis = now
-                onLocationReady(location.latitude, location.longitude)
+                onWeatherCoordinatesReady(location.latitude, location.longitude)
             }
         }
 
@@ -50,10 +50,10 @@ class SpeedometerManager(
             val lastKnown = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
                 ?: locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
             if (lastKnown != null) {
-                lastLat = lastKnown.latitude
-                lastLon = lastKnown.longitude
+                lastLocation = lastKnown
+                onLocationFix(lastKnown)
                 lastWeatherUpdateMillis = System.currentTimeMillis()
-                onLocationReady(lastKnown.latitude, lastKnown.longitude)
+                onWeatherCoordinatesReady(lastKnown.latitude, lastKnown.longitude)
             }
 
             if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
@@ -72,10 +72,11 @@ class SpeedometerManager(
     }
 
     fun getLastCoordinates(): Pair<Double, Double>? {
-        val lat = lastLat
-        val lon = lastLon
-        return if (lat != null && lon != null) Pair(lat, lon) else null
+        val loc = lastLocation ?: return null
+        return Pair(loc.latitude, loc.longitude)
     }
+
+    fun getLastLocation(): Location? = lastLocation
 
     fun stop() {
         try {

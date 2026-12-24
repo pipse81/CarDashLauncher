@@ -21,9 +21,6 @@ object LocalMediaHelper {
     private val audioExtensions = setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "wma")
     private val videoExtensions = setOf("mp4", "mkv", "avi", "mov", "webm", "3gp", "m4v", "ts")
 
-    /**
-     * يتحقق تلقائياً هل هناك فلاشة USB أو وحدة تخزين خارجية متصلة بالتابلت الآن
-     */
     fun isUsbStorageConnected(context: Context, savedUsbTreeUri: String? = null): Boolean {
         if (!savedUsbTreeUri.isNullOrBlank()) {
             try {
@@ -85,14 +82,12 @@ object LocalMediaHelper {
             }
         }
 
-        // 1. أولاً: قراءة الفلاشة عبر Storage Access Framework (إذا قام المستخدم بربطها مسبقاً)
         if (!savedUsbTreeUri.isNullOrBlank()) {
             scanSafTree(context, Uri.parse(savedUsbTreeUri), isVideo).forEach { item ->
                 addUnique(item, "usb:${item.title}")
             }
         }
 
-        // 2. ثانياً: قراءة الفلاشة USB مباشرة عبر وحدات التخزين القابلة للإزالة (سريع وفوري بدون انتظار MediaScanner)
         val usbDirs = getRemovableStorageDirectories(context)
         for (dir in usbDirs) {
             scanDirectoryRecursive(dir, isVideo, maxDepth = 5).forEach { file ->
@@ -104,11 +99,9 @@ object LocalMediaHelper {
             }
         }
 
-        // 3. ثالثاً: قراءة جميع وحدات MediaStore (الذاكرة الداخلية + الفلاشة المفهرسة في النظام)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {
                 val volumes = MediaStore.getExternalVolumeNames(context)
-                // نضع وحدات USB أولاً لتظهر في مقدمة القائمة تلقائياً
                 val sortedVolumes = volumes.sortedBy { it == MediaStore.VOLUME_EXTERNAL_PRIMARY }
                 for (vol in sortedVolumes) {
                     val isUsbVol = (vol != MediaStore.VOLUME_EXTERNAL_PRIMARY)
@@ -137,7 +130,6 @@ object LocalMediaHelper {
             }
         }
 
-        // ترتيب القائمة: ملفات الفلاشة USB في المقدمة دائماً ثم الذاكرة الداخلية
         return result.sortedByDescending { it.isFromUsb }
     }
 
@@ -244,7 +236,6 @@ object LocalMediaHelper {
         } catch (_: Exception) {
         }
 
-        // فحص إضافي لمسار /storage لبعض أجهزة التابلت التي لا تبلغ StorageManager بالمسار
         try {
             val storageRoot = File("/storage")
             storageRoot.listFiles()?.forEach { child ->

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_deep_dark"
@@ -26,15 +27,19 @@
             android:src="@android:drawable/ic_menu_preferences"
             app:tint="@color/accent_cyan" />
 
-        <ImageButton
-            android:id="@+id/btnNightDim"
+        <!-- زر تبديل المظهر النهاري / الليلي (يُطبق فوراً على الشاشة والخريطة معاً) -->
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnDayNight"
             android:layout_width="match_parent"
             android:layout_height="40dp"
             android:layout_marginTop="6dp"
             android:background="@drawable/bg_tab_selector"
-            android:contentDescription="الوضع الليلي"
-            android:src="@android:drawable/ic_menu_view"
-            app:tint="@color/accent_amber" />
+            android:padding="0dp"
+            android:text="ليلي"
+            android:textAllCaps="false"
+            android:textColor="@color/accent_amber"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
         <ImageButton
             android:id="@+id/btnQuickMaps"
@@ -42,11 +47,12 @@
             android:layout_height="40dp"
             android:layout_marginTop="6dp"
             android:background="@drawable/bg_tab_selector"
-            android:contentDescription="خرائط جوجل"
+            android:contentDescription="ملاحة جوجل"
             android:src="@android:drawable/ic_dialog_map"
             app:tint="@color/accent_green" />
 
         <View
+            android:id="@+id/sidebarDivider"
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginVertical="8dp"
@@ -60,78 +66,139 @@
             android:scrollbars="none" />
     </LinearLayout>
 
-    <!-- 2. مساحة خرائط جوجل (40% من العرض المتبقي) -->
-    <LinearLayout
+    <!-- 2. بطاقة الخريطة المدمجة الحية (42% - حواف دائرية متطابقة - بدون أي Title Bar - لا تختفي أبداً) -->
+    <com.google.android.material.card.MaterialCardView
         android:id="@+id/mapsZoneContainer"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_marginStart="10dp"
-        android:layout_weight="40"
-        android:background="@drawable/bg_card_dark"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="18dp">
+        android:layout_weight="42"
+        app:cardBackgroundColor="@color/card_surface"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="0dp"
+        app:cardPreventCornerOverlap="false"
+        app:strokeColor="@color/card_stroke"
+        app:strokeWidth="1dp">
 
-        <ImageView
-            android:layout_width="68dp"
-            android:layout_height="68dp"
-            android:contentDescription="@null"
-            android:src="@android:drawable/ic_dialog_map"
-            app:tint="@color/accent_cyan" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="خرائط جوجل والملاحة"
-            android:textColor="@color/text_primary"
-            android:textSize="21sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvFreeformStatus"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_tab_selector"
-            android:gravity="center"
-            android:padding="10dp"
-            android:text="جاري فحص وضع النوافذ الحرة..."
-            android:textColor="@color/accent_amber"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:layout_height="match_parent">
 
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnLaunchMapsSplit"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="18dp"
-            android:background="@drawable/bg_button_primary"
-            android:text="تشغيل الخرائط داخل هذا القسم"
-            android:textAllCaps="false"
-            android:textColor="#090D16"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            <!-- الخريطة الحية المدمجة -->
+            <org.osmdroid.views.MapView
+                android:id="@+id/embeddedMapView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
 
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnLaunchMapsFull"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_button_secondary"
-            android:text="فتح الخرائط ملء الشاشة"
-            android:textAllCaps="false"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp" />
-    </LinearLayout>
+            <!-- شريط علوي شفاف مدمج: تبديل نوع الخريطة (HD / عربي) + زر ملاحة جوجل السريع -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="10dp">
 
-    <!-- 3. منطقة الداشبورد والميديا (60%) -->
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnMapStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_map_pill_dark"
+                    android:minWidth="74dp"
+                    android:paddingHorizontal="12dp"
+                    android:text="خريطة HD"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnOpenGoogleMaps"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_map_pill_dark"
+                    android:minWidth="88dp"
+                    android:paddingHorizontal="12dp"
+                    android:text="ملاحة جوجل"
+                    android:textAllCaps="false"
+                    android:textColor="@color/accent_cyan"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- مؤشر التتبع السفلي الأيسر -->
+            <TextView
+                android:id="@+id/tvMapFollowBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start"
+                android:layout_margin="10dp"
+                android:background="@drawable/bg_map_pill_dark"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="6dp"
+                android:text="تتبع السيارة ●"
+                android:textColor="@color/accent_green"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <!-- أزرار التقريب والتمركز السريع بالزاوية السفلية اليمنى -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="10dp"
+                android:orientation="vertical">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnMapZoomIn"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_map_pill_dark"
+                    android:padding="0dp"
+                    android:text="+"
+                    android:textColor="@color/text_primary"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnMapZoomOut"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_map_pill_dark"
+                    android:padding="0dp"
+                    android:text="−"
+                    android:textColor="@color/text_primary"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnMapRecenter"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_map_pill_dark"
+                    android:padding="0dp"
+                    android:text="◎"
+                    android:textColor="@color/accent_cyan"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </FrameLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- 3. منطقة الداشبورد والميديا (58%) -->
     <LinearLayout
         android:id="@+id/dashboardContainer"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_marginStart="10dp"
-        android:layout_weight="60"
+        android:layout_weight="58"
         android:orientation="vertical">
 
         <!-- الصف العلوي: عداد السرعة + الساعة الكبيرة + الطقس الطبيعي التفاعلي -->
@@ -143,6 +210,7 @@
 
             <!-- بطاقة عداد السرعة -->
             <FrameLayout
+                android:id="@+id/speedCard"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1.05"
@@ -257,7 +325,7 @@
                         android:visibility="gone" />
                 </FrameLayout>
 
-                <!-- بطاقة الطقس الطبيعي التفاعلي (شمس/سحب/مطر/ليل متحرك + تفاصيل تفاعلية) -->
+                <!-- بطاقة الطقس الطبيعي التفاعلي -->
                 <FrameLayout
                     android:id="@+id/weatherCard"
                     android:layout_width="match_parent"
@@ -274,7 +342,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- الصف السفلي: مركز الميديا (راديو FM / موسيقى + فلاشة / فيديو + فلاشة / يوتيوب) -->
+        <!-- الصف السفلي: مركز الميديا الموحّد (نفس الحواف الدائرية والألوان بدون نوافذ رمادية) -->
         <LinearLayout
             android:id="@+id/mediaCardContainer"
             android:layout_width="match_parent"
@@ -285,7 +353,6 @@
             android:orientation="vertical"
             android:padding="10dp">
 
-            <!-- شريط التبويبات + مؤشر الفلاشة التلقائي -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="42dp"
@@ -342,7 +409,6 @@
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
-                <!-- زر ومؤشر الفلاشة USB الذكي (يضيء تلقائياً عند التوصيل) -->
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnUsbFilter"
                     android:layout_width="wrap_content"
@@ -358,38 +424,57 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- شاشة العرض -->
-            <FrameLayout
-                android:id="@+id/mediaDisplayFrame"
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/mediaDisplayCard"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_marginVertical="8dp"
                 android:layout_weight="1"
-                android:background="#060911">
+                app:cardBackgroundColor="#060911"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
 
-                <androidx.media3.ui.PlayerView
-                    android:id="@+id/mediaPlayerView"
+                <FrameLayout
+                    android:id="@+id/mediaDisplayFrame"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    app:resize_mode="fit"
-                    app:use_controller="false" />
+                    android:layout_height="match_parent">
 
-                <TextView
-                    android:id="@+id/tvNowPlaying"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="bottom"
-                    android:background="#BD090D16"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="6dp"
-                    android:text="اختر مصدر الميديا أو وصّل فلاشة USB"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp" />
-            </FrameLayout>
+                    <androidx.media3.ui.PlayerView
+                        android:id="@+id/mediaPlayerView"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        app:resize_mode="fit"
+                        app:use_controller="false" />
 
-            <!-- أزرار التحكم -->
+                    <TextView
+                        android:id="@+id/tvMediaModeHint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:gravity="center"
+                        android:paddingHorizontal="16dp"
+                        android:text="مشغل السيارة الموحّد
+موسيقى • فيديو • فلاشة USB • تحكم بالخلفية"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tvNowPlaying"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="bottom"
+                        android:background="#BD090D16"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="6dp"
+                        android:text="اختر مصدر الميديا أو وصّل فلاشة USB"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp" />
+                </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="48dp"

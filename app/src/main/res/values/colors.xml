@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Night Mode Palette -->
     <color name="bg_deep_dark">#090D16</color>
     <color name="card_surface">#141B2D</color>
     <color name="card_stroke">#24304A</color>
@@ -9,4 +10,14 @@
     <color name="accent_red">#FF3D00</color>
     <color name="text_primary">#F8FAFC</color>
     <color name="text_secondary">#94A3B8</color>
+
+    <!-- Day Mode Palette -->
+    <color name="bg_day_light">#E2E8F0</color>
+    <color name="card_surface_day">#FFFFFF</color>
+    <color name="card_stroke_day">#CBD5E1</color>
+    <color name="accent_day_blue">#0284C7</color>
+    <color name="accent_day_green">#15803D</color>
+    <color name="accent_day_amber">#B45309</color>
+    <color name="text_primary_day">#0F172A</color>
+    <color name="text_secondary_day">#475569</color>
 </resources>

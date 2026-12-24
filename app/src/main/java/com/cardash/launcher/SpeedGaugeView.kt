@@ -18,6 +18,7 @@ class SpeedGaugeView @JvmOverloads constructor(
 
     private var currentSpeed = 0
     private val maxSpeed = 220f
+    private var isDayTheme = false
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#1E293B")
@@ -47,16 +48,29 @@ class SpeedGaugeView @JvmOverloads constructor(
 
     private val arcRect = RectF()
 
+    fun setDayTheme(dayMode: Boolean) {
+        isDayTheme = dayMode
+        trackPaint.color = Color.parseColor(if (dayMode) "#CBD5E1" else "#1E293B")
+        speedTextPaint.color = Color.parseColor(if (dayMode) "#0F172A" else "#FFFFFF")
+        unitTextPaint.color = Color.parseColor(if (dayMode) "#475569" else "#94A3B8")
+        updateProgressColor()
+        invalidate()
+    }
+
     fun setSpeed(speedKmh: Int) {
         val clamped = speedKmh.coerceIn(0, maxSpeed.toInt())
         if (currentSpeed == clamped) return
         currentSpeed = clamped
-        progressPaint.color = when {
-            currentSpeed >= 120 -> Color.parseColor("#FF3D00")
-            currentSpeed >= 90 -> Color.parseColor("#FFB300")
-            else -> Color.parseColor("#00E5FF")
-        }
+        updateProgressColor()
         invalidate()
+    }
+
+    private fun updateProgressColor() {
+        progressPaint.color = when {
+            currentSpeed >= 120 -> Color.parseColor(if (isDayTheme) "#DC2626" else "#FF3D00")
+            currentSpeed >= 90 -> Color.parseColor(if (isDayTheme) "#D97706" else "#FFB300")
+            else -> Color.parseColor(if (isDayTheme) "#0284C7" else "#00E5FF")
+        }
     }
 
     override fun onDraw(canvas: Canvas) {
