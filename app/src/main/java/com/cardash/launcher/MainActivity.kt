@@ -281,8 +281,7 @@ class MainActivity : AppCompatActivity() {
             binding.tvFreeformStatus.text = "وضع النوافذ المتعددة (Freeform): مفعّل ✓"
             binding.tvFreeformStatus.setTextColor(ContextCompat.getColor(this, R.color.accent_green))
         } else {
-            binding.tvFreeformStatus.text = "تنبيه: فعّل (النوافذ الحرة + فرض تغيير الحجم)
-من خيارات المطور ثم أعد تشغيل التابلت (اضغط هنا)"
+            binding.tvFreeformStatus.text = "تنبيه: فعّل (النوافذ الحرة + فرض تغيير الحجم)\nمن خيارات المطور ثم أعد تشغيل التابلت (اضغط هنا)"
             binding.tvFreeformStatus.setTextColor(ContextCompat.getColor(this, R.color.accent_amber))
         }
     }
@@ -455,16 +454,11 @@ class MainActivity : AppCompatActivity() {
     private fun showInteractiveWeatherDialog() {
         val w = lastWeatherResult
         val message = if (w != null) {
-            "الحالة الآن: ${w.description}
-" +
-                "درجة الحرارة: ${w.tempC}°C
-" +
-                "الحرارة المحسوسة: ${w.feelsLikeC}°C
-" +
-                "نسبة الرطوبة: ${w.humidity}%
-" +
-                "سرعة الرياح: ${w.windKmh} كم/ساعة
-" +
+            "الحالة الآن: ${w.description}\n" +
+                "درجة الحرارة: ${w.tempC}°C\n" +
+                "الحرارة المحسوسة: ${w.feelsLikeC}°C\n" +
+                "نسبة الرطوبة: ${w.humidity}%\n" +
+                "سرعة الرياح: ${w.windKmh} كم/ساعة\n" +
                 "الفترة: ${if (w.isDay) "نهاراً" else "ليلاً"}"
         } else {
             "لم يتم تحديث بيانات الطقس بعد. تأكد من الاتصال بالإنترنت وإشارة الـ GPS."
@@ -598,9 +592,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 AlertDialog.Builder(this)
                     .setTitle("فلاشة USB غير متصلة")
-                    .setMessage("وصّل الفلاشة بالتابلت ليتم اكتشاف ملفات الفيديو والموسيقى تلقائياً.
-
-إذا كانت الفلاشة متصلة بالفعل ولم تظهر بسبب قيود أندرويد، اضغط (تحديد مجلد الفلاشة) لربطها مباشرة.")
+                    .setMessage("وصّل الفلاشة بالتابلت ليتم اكتشاف ملفات الفيديو والموسيقى تلقائياً.\n\nإذا كانت الفلاشة متصلة بالفعل ولم تظهر بسبب قيود أندرويد، اضغط (تحديد مجلد الفلاشة) لربطها مباشرة.")
                     .setPositiveButton("تحديد مجلد الفلاشة") { _, _ -> usbFolderPicker.launch(null) }
                     .setNegativeButton("فحص مجدداً") { _, _ -> checkUsbAndUpdateBadge(autoLoadIfAttached = true) }
                     .show()
