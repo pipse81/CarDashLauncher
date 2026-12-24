@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.hardware.usb.UsbManager
 import android.os.Build
@@ -48,6 +49,7 @@ class MainActivity : AppCompatActivity() {
     private var usbOnlyFilter = false
     private var isUsbConnected = false
     private var isNightDimmed = false
+    private var isMapsPinned = false
     private var lastWeatherResult: WeatherResult? = null
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -139,10 +141,24 @@ class MainActivity : AppCompatActivity() {
         setupSpeedAndWeather()
         registerUsbReceivers()
         requestNeededPermissions()
+        updateLayoutForSplitScreen(isInMultiWindowMode)
 
         binding.btnSettings.setOnClickListener { showSettingsDialog() }
         binding.btnNightDim.setOnClickListener { toggleNightDim() }
-        binding.btnQuickMaps.setOnClickListener { launchGoogleMapsInLeftZone() }
+        binding.btnQuickMaps.setOnClickListener {
+            if (isInMultiWindowMode) {
+                launchMapsAdjacentInSplitScreen()
+            } else {
+                launchGoogleMapsInLeftZone()
+            }
+        }
+        binding.btnQuickMaps.setOnLongClickListener {
+            isMapsPinned = !isMapsPinned
+            updateFreeformStatusBadge()
+            val msg = if (isMapsPinned) "تم تثبيت خرائط جوجل تلقائياً" else "تم إيقاف التثبيت التلقائي للخرائط"
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            true
+        }
         binding.clockCard.setOnClickListener { toggleClockStyle() }
         binding.weatherCard.setOnClickListener { showInteractiveWeatherDialog() }
         binding.tvFreeformStatus.setOnClickListener { openDeveloperOptions() }
@@ -150,8 +166,23 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        updateLayoutForSplitScreen(isInMultiWindowMode)
         updateFreeformStatusBadge()
         checkUsbAndUpdateBadge(autoLoadIfAttached = false)
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        updateLayoutForSplitScreen(isInMultiWindowMode)
+    }
+
+    private fun updateLayoutForSplitScreen(inSplitScreen: Boolean) {
+        // في وضع تقسيم الشاشة الأصلي (Split-Screen)، خرائط جوجل تكون في النصف الأيسر
+        // فيختفي مربع الخرائط داخل اللانشر ليتمدد الداشبورد والميديا والقائمة الجانبية على كامل النصف الأيمن
+        binding.mapsZoneContainer.visibility = if (inSplitScreen) View.GONE else View.VISIBLE
+        if (inSplitScreen) {
+            isMapsPinned = false
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -195,7 +226,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun scheduleUsbRescan(autoLoad: Boolean) {
-        // نعيد الفحص بعد ثانيتين وبعد 5 ثوانٍ ليكون النظام انتهى من تحميل ملفات الفلاشة
         mainHandler.postDelayed({ checkUsbAndUpdateBadge(autoLoadIfAttached = autoLoad) }, 2000L)
         mainHandler.postDelayed({ checkUsbAndUpdateBadge(autoLoadIfAttached = autoLoad) }, 5000L)
     }
@@ -265,7 +295,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // === محرك النوافذ الحرة (Freeform Multi-Window) ===
+    // === محرك النوافذ الحرة + التثبيت التلقائي للخرائط + التوافق مع تقسيم الشاشة ===
     private fun isFreeformModeEnabled(): Boolean {
         return try {
             val freeform = Settings.Global.getInt(contentResolver, "enable_freeform_support", 0)
@@ -278,7 +308,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateFreeformStatusBadge() {
         if (isFreeformModeEnabled()) {
-            binding.tvFreeformStatus.text = "وضع النوافذ المتعددة (Freeform): مفعّل ✓"
+            val pinLabel = if (isMapsPinned) " | تثبيت الخرائط: نشط" else ""
+            binding.tvFreeformStatus.text = "وضع النوافذ المتعددة (Freeform): مفعّل ✓$pinLabel"
             binding.tvFreeformStatus.setTextColor(ContextCompat.getColor(this, R.color.accent_green))
         } else {
             binding.tvFreeformStatus.text = "تنبيه: فعّل (النوافذ الحرة + فرض تغيير الحجم)\nمن خيارات المطور ثم أعد تشغيل التابلت (اضغط هنا)"
@@ -294,6 +325,28 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun isAutoPinMapsEnabled(): Boolean {
+        return prefs.getBoolean("auto_pin_maps", true)
+    }
+
+    /**
+     * يعيد إظهار خرائط جوجل في القسم الأيسر تلقائياً فوق اللانشر عند التفاعل مع الميديا الداخلية
+     * حتى لا تختفي الخرائط خلف شاشة اللانشر.
+     */
+    private fun resurfacePinnedMapsIfNeeded(delayMs: Long = 240L) {
+        if (isInMultiWindowMode || !isMapsPinned || !isAutoPinMapsEnabled()) return
+        mainHandler.postDelayed({
+            if (!isInMultiWindowMode && isMapsPinned) {
+                launchFreeformSingle("com.google.android.apps.maps", binding.mapsZoneContainer, silent = true)
+            }
+        }, delayMs)
+    }
+
+    /**
+     * يفتح التطبيق المطلوب في النصف الأيمن أو مربع الميديا:
+     * - في وضع تقسيم الشاشة (Split-Screen): يفتح التطبيق مباشرة داخل النصف الأيمن دون المساس بجوجل ماب باليسار.
+     * - في وضع النوافذ الحرة (Freeform): يعيد إظهار خرائط جوجل في اليسار ثم يفتح التطبيق الجديد في اليمين ليبقيا ظاهرين معاً.
+     */
     private fun launchAppInZone(pkgName: String, targetView: View) {
         val intent = packageManager.getLaunchIntentForPackage(pkgName)
         if (intent == null) {
@@ -301,7 +354,51 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        if (!isFreeformModeEnabled()) {
+        // 1. إذا كان التابلت في وضع تقسيم الشاشة الأصلي (Split-Screen)
+        if (isInMultiWindowMode) {
+            if (pkgName == "com.google.android.apps.maps") {
+                launchMapsAdjacentInSplitScreen()
+            } else {
+                // فتح التطبيق داخل نفس النصف (الأيمن) ليظل جوجل ماب مفتوحاً وثابتاً باليسار،
+                // وعند إغلاقه بزر الرجوع يعود مباشرة إلى CarDash Pro
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                try {
+                    startActivity(intent)
+                } catch (_: Exception) {
+                }
+            }
+            return
+        }
+
+        // 2. إذا كنا نفتح خرائط جوجل نفسها
+        if (pkgName == "com.google.android.apps.maps") {
+            isMapsPinned = true
+            updateFreeformStatusBadge()
+            launchFreeformSingle(pkgName, binding.mapsZoneContainer, silent = false)
+            return
+        }
+
+        // 3. فتح تطبيق آخر (راديو / يوتيوب / قائمة جانبية) مع الحفاظ على خرائط جوجل ظاهرة باليسار
+        if (isMapsPinned && isAutoPinMapsEnabled() && isFreeformModeEnabled()) {
+            // أولاً: إعادة رفع نافذة خرائط جوجل فوق اللانشر في القسم الأيسر
+            launchFreeformSingle("com.google.android.apps.maps", binding.mapsZoneContainer, silent = true)
+            // ثانياً: فتح التطبيق المطلوب في القسم الأيمن بعد 320 مللي ثانية ليظلا ظاهرين جنباً إلى جنب
+            mainHandler.postDelayed({
+                launchFreeformSingle(pkgName, targetView, silent = false)
+            }, 320L)
+        } else {
+            launchFreeformSingle(pkgName, targetView, silent = false)
+        }
+    }
+
+    private fun launchFreeformSingle(pkgName: String, targetView: View, silent: Boolean) {
+        val intent = packageManager.getLaunchIntentForPackage(pkgName)
+        if (intent == null) {
+            if (!silent) Toast.makeText(this, "التطبيق غير مثبت على التابلت", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        if (!silent && !isFreeformModeEnabled()) {
             Toast.makeText(
                 this,
                 "للتشغيل داخل هذا القسم: فعّل (النوافذ الحرة) من خيارات المطور وأعد تشغيل التابلت",
@@ -318,7 +415,11 @@ class MainActivity : AppCompatActivity() {
             loc[1] + targetView.height
         )
 
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        intent.addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                Intent.FLAG_ACTIVITY_NO_ANIMATION
+        )
 
         val options = ActivityOptions.makeBasic()
         if (bounds.width() > 100 && bounds.height() > 100) {
@@ -340,7 +441,20 @@ class MainActivity : AppCompatActivity() {
         try {
             startActivity(intent, bundle)
         } catch (_: Exception) {
-            startActivity(intent)
+            try {
+                startActivity(intent)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun launchMapsAdjacentInSplitScreen() {
+        val mapsIntent = packageManager.getLaunchIntentForPackage("com.google.android.apps.maps")
+        if (mapsIntent != null) {
+            mapsIntent.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(mapsIntent)
+        } else {
+            Toast.makeText(this, "تطبيق خرائط جوجل غير مثبت على التابلت", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -411,7 +525,11 @@ class MainActivity : AppCompatActivity() {
     // === 2. خرائط جوجل ===
     private fun setupMapsButtons() {
         binding.btnLaunchMapsSplit.setOnClickListener { launchGoogleMapsInLeftZone() }
-        binding.btnLaunchMapsFull.setOnClickListener { launchAppFullscreen("com.google.android.apps.maps") }
+        binding.btnLaunchMapsFull.setOnClickListener {
+            isMapsPinned = false
+            updateFreeformStatusBadge()
+            launchAppFullscreen("com.google.android.apps.maps")
+        }
     }
 
     private fun launchGoogleMapsInLeftZone() {
@@ -536,6 +654,7 @@ class MainActivity : AppCompatActivity() {
         lp.screenBrightness = if (isNightDimmed) 0.18f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         window.attributes = lp
         binding.btnNightDim.isSelected = isNightDimmed
+        resurfacePinnedMapsIfNeeded()
     }
 
     // === 6. مركز الميديا (راديو FM + موسيقى/فيديو داخلي وفلاشة USB + يوتيوب) ===
@@ -567,12 +686,14 @@ class MainActivity : AppCompatActivity() {
             currentMediaIsVideo = false
             selectMediaTab(binding.btnTabMusic)
             loadAndPlayLocalMedia(isVideo = false)
+            resurfacePinnedMapsIfNeeded(350L)
         }
 
         binding.btnTabVideo.setOnClickListener {
             currentMediaIsVideo = true
             selectMediaTab(binding.btnTabVideo)
             loadAndPlayLocalMedia(isVideo = true)
+            resurfacePinnedMapsIfNeeded(350L)
         }
 
         binding.btnTabYoutube.setOnClickListener {
@@ -581,7 +702,6 @@ class MainActivity : AppCompatActivity() {
             openYoutubeInMediaBox()
         }
 
-        // زر الفلاشة USB: يبدّل الفلترة (الكل / الفلاشة فقط) أو يفتح اختيار مجلد الفلاشة إذا لم تكتشف
         binding.btnUsbFilter.setOnClickListener {
             if (isUsbConnected) {
                 usbOnlyFilter = !usbOnlyFilter
@@ -589,6 +709,7 @@ class MainActivity : AppCompatActivity() {
                 val msg = if (usbOnlyFilter) "عرض ملفات الفلاشة USB فقط" else "عرض ملفات الذاكرة الداخلية + الفلاشة"
                 Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
                 loadAndPlayLocalMedia(isVideo = currentMediaIsVideo)
+                resurfacePinnedMapsIfNeeded(350L)
             } else {
                 AlertDialog.Builder(this)
                     .setTitle("فلاشة USB غير متصلة")
@@ -601,6 +722,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnMediaPlayPause.setOnClickListener {
             exoPlayer?.let { if (it.isPlaying) it.pause() else it.play() }
+            resurfacePinnedMapsIfNeeded()
         }
 
         binding.btnMediaNext.setOnClickListener {
@@ -608,6 +730,7 @@ class MainActivity : AppCompatActivity() {
                 currentTrackIndex = (currentTrackIndex + 1) % currentPlaylist.size
                 playCurrentTrack()
             }
+            resurfacePinnedMapsIfNeeded()
         }
 
         binding.btnMediaPrev.setOnClickListener {
@@ -615,6 +738,7 @@ class MainActivity : AppCompatActivity() {
                 currentTrackIndex = if (currentTrackIndex > 0) currentTrackIndex - 1 else currentPlaylist.lastIndex
                 playCurrentTrack()
             }
+            resurfacePinnedMapsIfNeeded()
         }
 
         binding.btnPlaylist.setOnClickListener { showPlaylistDialog() }
@@ -732,6 +856,7 @@ class MainActivity : AppCompatActivity() {
             .setItems(titles) { _, index ->
                 currentTrackIndex = index
                 playCurrentTrack()
+                resurfacePinnedMapsIfNeeded()
             }
             .show()
     }
@@ -742,8 +867,10 @@ class MainActivity : AppCompatActivity() {
         val is24h = prefs.getBoolean("clock_24h", false)
         val fullRight = prefs.getBoolean("media_apps_full_right", false)
         val autoPlayUsb = prefs.getBoolean("auto_play_usb", true)
+        val autoPinMaps = isAutoPinMapsEnabled()
 
         val options = arrayOf(
+            if (autoPinMaps) "تثبيت خرائط جوجل تلقائياً فوق اللانشر: مفعّل ✓" else "تثبيت خرائط جوجل تلقائياً فوق اللانشر: معطّل",
             if (isAnalog) "نوع الساعة: تغيير إلى رقمية مكبّرة (Digital)" else "نوع الساعة: تغيير إلى عقارب (Analog)",
             if (is24h) "نظام الوقت: تغيير إلى 12 ساعة (AM/PM)" else "نظام الوقت: تغيير إلى 24 ساعة",
             if (autoPlayUsb) "الفلاشة USB: التشغيل التلقائي عند التوصيل (مفعّل)" else "الفلاشة USB: التشغيل التلقائي عند التوصيل (معطّل)",
@@ -756,27 +883,33 @@ class MainActivity : AppCompatActivity() {
         )
 
         AlertDialog.Builder(this)
-            .setTitle("إعدادات شاشة السيارة (CarDash Pro v3)")
+            .setTitle("إعدادات شاشة السيارة (CarDash Pro v3.2)")
             .setItems(options) { _, which ->
                 when (which) {
-                    0 -> toggleClockStyle()
-                    1 -> {
+                    0 -> {
+                        prefs.edit().putBoolean("auto_pin_maps", !autoPinMaps).apply()
+                        if (autoPinMaps) isMapsPinned = false
+                        updateFreeformStatusBadge()
+                        Toast.makeText(this, "تم تحديث إعداد تثبيت الخرائط", Toast.LENGTH_SHORT).show()
+                    }
+                    1 -> toggleClockStyle()
+                    2 -> {
                         prefs.edit().putBoolean("clock_24h", !is24h).apply()
                         setupClockFromSettings()
                     }
-                    2 -> {
+                    3 -> {
                         prefs.edit().putBoolean("auto_play_usb", !autoPlayUsb).apply()
                         Toast.makeText(this, "تم تحديث إعداد التشغيل التلقائي للفلاشة", Toast.LENGTH_SHORT).show()
                     }
-                    3 -> usbFolderPicker.launch(null)
-                    4 -> {
+                    4 -> usbFolderPicker.launch(null)
+                    5 -> {
                         prefs.edit().putBoolean("media_apps_full_right", !fullRight).apply()
                         Toast.makeText(this, "تم تحديث حجم نافذة الراديو ويوتيوب", Toast.LENGTH_SHORT).show()
                     }
-                    5 -> showAppPickerDialog("اختر تطبيق الراديو المحلي المدمج", "fm_radio_package")
-                    6 -> showAppPickerDialog("اختر تطبيق يوتيوب", "youtube_package")
-                    7 -> openDeveloperOptions()
-                    8 -> {
+                    6 -> showAppPickerDialog("اختر تطبيق الراديو المحلي المدمج", "fm_radio_package")
+                    7 -> showAppPickerDialog("اختر تطبيق يوتيوب", "youtube_package")
+                    8 -> openDeveloperOptions()
+                    9 -> {
                         loadInstalledApps()
                         startActivity(Intent(Settings.ACTION_SETTINGS))
                     }
