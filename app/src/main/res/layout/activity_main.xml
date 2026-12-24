@@ -8,10 +8,10 @@
     android:orientation="horizontal"
     android:padding="10dp">
 
-    <!-- 1. القائمة الجانبية لكل برامج التابلت + اختصارات سريعة -->
+    <!-- 1. القائمة الجانبية الدائمة -->
     <LinearLayout
         android:id="@+id/sidebarContainer"
-        android:layout_width="88dp"
+        android:layout_width="86dp"
         android:layout_height="match_parent"
         android:background="@drawable/bg_card_dark"
         android:orientation="vertical"
@@ -29,7 +29,7 @@
         <ImageButton
             android:id="@+id/btnNightDim"
             android:layout_width="match_parent"
-            android:layout_height="42dp"
+            android:layout_height="40dp"
             android:layout_marginTop="6dp"
             android:background="@drawable/bg_tab_selector"
             android:contentDescription="الوضع الليلي"
@@ -39,7 +39,7 @@
         <ImageButton
             android:id="@+id/btnQuickMaps"
             android:layout_width="match_parent"
-            android:layout_height="42dp"
+            android:layout_height="40dp"
             android:layout_marginTop="6dp"
             android:background="@drawable/bg_tab_selector"
             android:contentDescription="خرائط جوجل"
@@ -60,21 +60,21 @@
             android:scrollbars="none" />
     </LinearLayout>
 
-    <!-- 2. منطقة خرائط جوجل (بين الثلث والنصف ~42% - تختفي تلقائياً عند تفعيل تقسيم الشاشة) -->
+    <!-- 2. مساحة خرائط جوجل (40% من العرض المتبقي) -->
     <LinearLayout
         android:id="@+id/mapsZoneContainer"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_marginStart="10dp"
-        android:layout_weight="42"
+        android:layout_weight="40"
         android:background="@drawable/bg_card_dark"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="18dp">
 
         <ImageView
-            android:layout_width="76dp"
-            android:layout_height="76dp"
+            android:layout_width="68dp"
+            android:layout_height="68dp"
             android:contentDescription="@null"
             android:src="@android:drawable/ic_dialog_map"
             app:tint="@color/accent_cyan" />
@@ -82,29 +82,32 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="12dp"
             android:text="خرائط جوجل والملاحة"
             android:textColor="@color/text_primary"
-            android:textSize="22sp"
+            android:textSize="21sp"
             android:textStyle="bold" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:id="@+id/tvFreeformStatus"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_tab_selector"
             android:gravity="center"
-            android:text="يفتح خرائط جوجل بجانب اللوحة (تقسيم الشاشة)
-لأعلى سرعة وتوجيه صوتي كامل على 2 جيجا رام"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            android:padding="10dp"
+            android:text="جاري فحص وضع النوافذ الحرة..."
+            android:textColor="@color/accent_amber"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnLaunchMapsSplit"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="18dp"
             android:background="@drawable/bg_button_primary"
-            android:text="تشغيل الخرائط (تقسيم الشاشة)"
+            android:text="تشغيل الخرائط داخل هذا القسم"
             android:textAllCaps="false"
             android:textColor="#090D16"
             android:textSize="15sp"
@@ -113,8 +116,8 @@
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnLaunchMapsFull"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="12dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
             android:background="@drawable/bg_button_secondary"
             android:text="فتح الخرائط ملء الشاشة"
             android:textAllCaps="false"
@@ -122,29 +125,29 @@
             android:textSize="14sp" />
     </LinearLayout>
 
-    <!-- 3. منطقة الداشبورد والميديا (~58% من المساحة، وتتمدد تلقائياً مع تقسيم الشاشة) -->
+    <!-- 3. منطقة الداشبورد والميديا (60%) -->
     <LinearLayout
         android:id="@+id/dashboardContainer"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_marginStart="10dp"
-        android:layout_weight="58"
+        android:layout_weight="60"
         android:orientation="vertical">
 
-        <!-- الصف العلوي: عداد السرعة + الساعة + درجة الحرارة -->
+        <!-- الصف العلوي: عداد السرعة + الساعة الكبيرة + الطقس الطبيعي التفاعلي -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="46"
+            android:layout_weight="47"
             android:orientation="horizontal">
 
-            <!-- بطاقة عداد السرعة ومؤشر GPS -->
+            <!-- بطاقة عداد السرعة -->
             <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1.15"
+                android:layout_weight="1.05"
                 android:background="@drawable/bg_card_dark"
-                android:padding="10dp">
+                android:padding="8dp">
 
                 <com.cardash.launcher.SpeedGaugeView
                     android:id="@+id/speedGaugeView"
@@ -157,56 +160,94 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="top|end"
                     android:padding="4dp"
-                    android:text="GPS: بحث..."
+                    android:text="GPS ○"
                     android:textColor="@color/accent_amber"
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </FrameLayout>
 
-            <!-- بطاقة الساعة والحرارة -->
+            <!-- بطاقة الساعة المكبّرة + بطاقة الطقس الطبيعي التفاعلي -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_marginStart="10dp"
-                android:layout_weight="1"
+                android:layout_weight="1.25"
                 android:orientation="vertical">
 
-                <!-- الساعة (رقمي / أنالوج حسب الاختيار) -->
+                <!-- الساعة الرقمية الكبيرة والواضحة جداً / أو أنالوج -->
                 <FrameLayout
                     android:id="@+id/clockCard"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1.35"
                     android:background="@drawable/bg_card_dark"
-                    android:padding="8dp">
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp">
 
                     <LinearLayout
                         android:id="@+id/digitalClockContainer"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
                         android:gravity="center"
                         android:orientation="vertical">
 
                         <TextClock
                             android:id="@+id/digitalClock"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:format12Hour="hh:mm a"
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:autoSizeMaxTextSize="76sp"
+                            android:autoSizeMinTextSize="34sp"
+                            android:autoSizeStepGranularity="2sp"
+                            android:autoSizeTextType="uniform"
+                            android:fontFeatureSettings="tnum"
+                            android:format12Hour="hh:mm"
                             android:format24Hour="HH:mm"
-                            android:textColor="@color/text_primary"
-                            android:textSize="38sp"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:shadowColor="#6600E5FF"
+                            android:shadowDx="0"
+                            android:shadowDy="0"
+                            android:shadowRadius="8"
+                            android:textColor="#FFFFFF"
                             android:textStyle="bold" />
 
-                        <TextClock
-                            android:id="@+id/digitalDate"
+                        <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:format12Hour="EEE, dd MMM"
-                            android:format24Hour="EEE, dd MMM"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="13sp" />
+                            android:gravity="center"
+                            android:orientation="horizontal">
+
+                            <TextClock
+                                android:id="@+id/digitalAmPm"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:format12Hour="a"
+                                android:format24Hour=""
+                                android:textColor="@color/accent_cyan"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvClockDot"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:paddingHorizontal="6dp"
+                                android:text="•"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="14sp" />
+
+                            <TextClock
+                                android:id="@+id/digitalDate"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:format12Hour="EEE, dd MMM"
+                                android:format24Hour="EEE, dd MMM"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
                     </LinearLayout>
 
                     <com.cardash.launcher.ModernAnalogClockView
@@ -216,56 +257,38 @@
                         android:visibility="gone" />
                 </FrameLayout>
 
-                <!-- درجة الحرارة اللحظية -->
-                <LinearLayout
+                <!-- بطاقة الطقس الطبيعي التفاعلي (شمس/سحب/مطر/ليل متحرك + تفاصيل تفاعلية) -->
+                <FrameLayout
                     android:id="@+id/weatherCard"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_marginTop="10dp"
-                    android:layout_weight="0.9"
-                    android:background="@drawable/bg_card_dark"
-                    android:gravity="center"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="14dp">
+                    android:layout_weight="1.05"
+                    android:background="@drawable/bg_card_dark">
 
-                    <TextView
-                        android:id="@+id/tvTemperature"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="--°C"
-                        android:textColor="@color/accent_amber"
-                        android:textSize="30sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvWeatherStatus"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:text="اضغط للتحديث"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-                </LinearLayout>
+                    <com.cardash.launcher.WeatherVisualView
+                        android:id="@+id/weatherVisualView"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+                </FrameLayout>
             </LinearLayout>
         </LinearLayout>
 
-        <!-- الصف السفلي: مركز الميديا (راديو محلي FM / موسيقى / فيديو / يوتيوب) -->
+        <!-- الصف السفلي: مركز الميديا (راديو FM / موسيقى + فلاشة / فيديو + فلاشة / يوتيوب) -->
         <LinearLayout
+            android:id="@+id/mediaCardContainer"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="10dp"
-            android:layout_weight="54"
+            android:layout_weight="53"
             android:background="@drawable/bg_card_dark"
             android:orientation="vertical"
-            android:padding="12dp">
+            android:padding="10dp">
 
-            <!-- شريط اختيار مصدر الميديا -->
+            <!-- شريط التبويبات + مؤشر الفلاشة التلقائي -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="42dp"
                 android:orientation="horizontal">
 
                 <androidx.appcompat.widget.AppCompatButton
@@ -284,7 +307,7 @@
                     android:id="@+id/btnTabMusic"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="5dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_tab_selector"
                     android:text="موسيقى"
@@ -297,7 +320,7 @@
                     android:id="@+id/btnTabVideo"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="5dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_tab_selector"
                     android:text="فيديو"
@@ -310,7 +333,7 @@
                     android:id="@+id/btnTabYoutube"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="5dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_tab_selector"
                     android:text="يوتيوب"
@@ -318,10 +341,26 @@
                     android:textColor="@color/text_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
+
+                <!-- زر ومؤشر الفلاشة USB الذكي (يضيء تلقائياً عند التوصيل) -->
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnUsbFilter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_usb_badge"
+                    android:minWidth="74dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="USB ○"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- شاشة عرض الفيديو أو حالة الصوت -->
+            <!-- شاشة العرض -->
             <FrameLayout
+                android:id="@+id/mediaDisplayFrame"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_marginVertical="8dp"
@@ -340,27 +379,27 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="bottom"
-                    android:background="#B3090D16"
+                    android:background="#BD090D16"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="6dp"
-                    android:text="اختر مصدر الميديا للتشغيل"
+                    android:text="اختر مصدر الميديا أو وصّل فلاشة USB"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp" />
             </FrameLayout>
 
-            <!-- أزرار التحكم السريعة أثناء القيادة -->
+            <!-- أزرار التحكم -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
+                android:layout_height="48dp"
                 android:gravity="center"
                 android:orientation="horizontal">
 
                 <ImageButton
                     android:id="@+id/btnPlaylist"
-                    android:layout_width="58dp"
-                    android:layout_height="46dp"
+                    android:layout_width="56dp"
+                    android:layout_height="44dp"
                     android:layout_marginEnd="12dp"
                     android:background="@drawable/bg_tab_selector"
                     android:contentDescription="قائمة الملفات"
@@ -370,7 +409,7 @@
                 <ImageButton
                     android:id="@+id/btnMediaPrev"
                     android:layout_width="64dp"
-                    android:layout_height="46dp"
+                    android:layout_height="44dp"
                     android:background="@drawable/bg_tab_selector"
                     android:contentDescription="السابق"
                     android:src="@android:drawable/ic_media_previous"
@@ -379,7 +418,7 @@
                 <ImageButton
                     android:id="@+id/btnMediaPlayPause"
                     android:layout_width="86dp"
-                    android:layout_height="46dp"
+                    android:layout_height="44dp"
                     android:layout_marginHorizontal="14dp"
                     android:background="@drawable/bg_tab_selector"
                     android:contentDescription="تشغيل وإيقاف"
@@ -389,7 +428,7 @@
                 <ImageButton
                     android:id="@+id/btnMediaNext"
                     android:layout_width="64dp"
-                    android:layout_height="46dp"
+                    android:layout_height="44dp"
                     android:background="@drawable/bg_tab_selector"
                     android:contentDescription="التالي"
                     android:src="@android:drawable/ic_media_next"

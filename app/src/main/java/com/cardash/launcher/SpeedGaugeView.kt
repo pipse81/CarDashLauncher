@@ -64,7 +64,7 @@ class SpeedGaugeView @JvmOverloads constructor(
         val size = min(width, height).toFloat()
         if (size <= 0f) return
 
-        val stroke = (size * 0.08f).coerceIn(12f, 24f)
+        val stroke = (size * 0.085f).coerceIn(12f, 24f)
         trackPaint.strokeWidth = stroke
         progressPaint.strokeWidth = stroke
 
@@ -73,17 +73,14 @@ class SpeedGaugeView @JvmOverloads constructor(
         val top = (height - size) / 2f + padding
         arcRect.set(left, top, left + size - padding * 2f, top + size - padding * 2f)
 
-        // Background 270-degree track
         canvas.drawArc(arcRect, 135f, 270f, false, trackPaint)
 
-        // Active speed arc
         val sweepAngle = (currentSpeed / maxSpeed) * 270f
         if (sweepAngle > 0f) {
             canvas.drawArc(arcRect, 135f, sweepAngle, false, progressPaint)
         }
 
-        // Digital KM/H readout
-        speedTextPaint.textSize = size * 0.30f
+        speedTextPaint.textSize = size * 0.32f
         unitTextPaint.textSize = size * 0.095f
 
         val centerX = width / 2f

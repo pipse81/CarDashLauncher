@@ -4,20 +4,17 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Outer gauge arc -->
     <path
         android:strokeColor="#00E5FF"
         android:strokeWidth="6"
         android:strokeLineCap="round"
         android:fillColor="@android:color/transparent"
         android:pathData="M30,74 A30,30 0 1,1 78,74" />
-    <!-- Needle -->
     <path
         android:strokeColor="#FFB300"
         android:strokeWidth="5"
         android:strokeLineCap="round"
         android:pathData="M54,58 L72,40" />
-    <!-- Center hub -->
     <path
         android:fillColor="#F8FAFC"
         android:pathData="M54,52 A6,6 0 1,0 54,64 A6,6 0 1,0 54,52 Z" />

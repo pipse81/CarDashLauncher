@@ -25,7 +25,6 @@ class SpeedometerManager(
             lastLon = location.longitude
 
             val speedKmh = if (location.hasSpeed()) (location.speed * 3.6f).roundToInt() else 0
-            // Noise filter below 3 km/h to prevent idle GPS drift
             onSpeedUpdate(if (speedKmh < 3) 0 else speedKmh)
 
             val now = System.currentTimeMillis()

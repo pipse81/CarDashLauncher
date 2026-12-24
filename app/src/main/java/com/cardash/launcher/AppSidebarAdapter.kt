@@ -13,7 +13,8 @@ data class AppItem(
 )
 
 class AppSidebarAdapter(
-    private val onAppClick: (AppItem) -> Unit
+    private val onAppClick: (AppItem) -> Unit,
+    private val onAppLongClick: (AppItem) -> Unit
 ) : RecyclerView.Adapter<AppSidebarAdapter.AppViewHolder>() {
 
     private var apps = listOf<AppItem>()
@@ -37,6 +38,10 @@ class AppSidebarAdapter(
         holder.binding.ivAppIcon.setImageDrawable(app.icon)
         holder.binding.tvAppName.text = app.label
         holder.binding.root.setOnClickListener { onAppClick(app) }
+        holder.binding.root.setOnLongClickListener {
+            onAppLongClick(app)
+            true
+        }
     }
 
     override fun getItemCount(): Int = apps.size
