@@ -12,9 +12,10 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.location.Location
 import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
-import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
@@ -25,58 +26,79 @@ class EmbeddedMapHelper(
     private val mapView: MapView
 ) {
     companion object {
+        const val STYLE_OSM_ARABIC = 0
+        const val STYLE_ESRI_STREETS = 1
+        const val STYLE_ESRI_SATELLITE = 2
+
         /**
-         * يجب استدعاء هذه الدالة قبل inflate/setContentView حتى يستخدم MapView كاش التطبيق الداخلي
-         * وهوية User-Agent صحيحة على أندرويد 10+ بدون أي مشاكل في تحميل بلاطات الخريطة.
+         * تهيئة مسار الكاش وهوية التطبيق قبل إنشاء MapView لمنع أي حظر أو تأخير في تحميل الخرائط.
          */
         fun preConfigureOsm(context: Context) {
             val osmConfig = Configuration.getInstance()
-            osmConfig.userAgentValue = "${context.packageName}/5.0"
+            osmConfig.userAgentValue = "CarDashProLauncher/5.1 (${context.packageName})"
             val baseDir = File(context.cacheDir, "osmdroid")
             val tileDir = File(baseDir, "tiles")
             if (!tileDir.exists()) tileDir.mkdirs()
             osmConfig.osmdroidBasePath = baseDir
             osmConfig.osmdroidTileCache = tileDir
-            osmConfig.tileFileSystemCacheMaxBytes = 55L * 1024L * 1024L
-            osmConfig.tileFileSystemCacheTrimBytes = 40L * 1024L * 1024L
+            osmConfig.tileFileSystemCacheMaxBytes = 60L * 1024L * 1024L
+            osmConfig.tileFileSystemCacheTrimBytes = 45L * 1024L * 1024L
             osmConfig.cacheMapTileCount = 12.toShort()
         }
 
-        // خريطة HD ليلية أصلية (تشبه شاشات تسلا و CarPlay)
-        private val CARTO_DARK_SOURCE = XYTileSource(
-            "CartoDarkMatter",
+        // خريطة طرق مجانية 100% بدون API Key (Esri World Street Map - ترتيب z/y/x)
+        private val ESRI_STREETS_SOURCE = object : OnlineTileSourceBase(
+            "EsriWorldStreetMap",
             2,
             19,
             256,
-            ".png",
-            arrayOf(
-                "https://a.basemaps.cartocdn.com/dark_all/",
-                "https://b.basemaps.cartocdn.com/dark_all/",
-                "https://c.basemaps.cartocdn.com/dark_all/"
-            )
-        )
+            "",
+            arrayOf("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/")
+        ) {
+            override fun getTileURLString(pMapTileIndex: Long): String {
+                val z = MapTileIndex.getZoom(pMapTileIndex)
+                val y = MapTileIndex.getY(pMapTileIndex)
+                val x = MapTileIndex.getX(pMapTileIndex)
+                return "$baseUrl$z/$y/$x"
+            }
+        }
 
-        // خريطة HD نهارية أصلية صافية وواضحة تحت الشمس
-        private val CARTO_VOYAGER_SOURCE = XYTileSource(
-            "CartoVoyager",
+        // خريطة قمر صناعي مجانية 100% بدون API Key (Esri World Imagery - ترتيب z/y/x)
+        private val ESRI_SATELLITE_SOURCE = object : OnlineTileSourceBase(
+            "EsriWorldImagery",
             2,
-            19,
+            18,
             256,
-            ".png",
-            arrayOf(
-                "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
-                "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
-                "https://c.basemaps.cartocdn.com/rastertiles/voyager/"
-            )
-        )
+            "",
+            arrayOf("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/")
+        ) {
+            override fun getTileURLString(pMapTileIndex: Long): String {
+                val z = MapTileIndex.getZoom(pMapTileIndex)
+                val y = MapTileIndex.getY(pMapTileIndex)
+                val x = MapTileIndex.getX(pMapTileIndex)
+                return "$baseUrl$z/$y/$x"
+            }
+        }
 
-        // فلتر ليلي كحلي احترافي لخريطة OpenStreetMap العربية
-        private val NIGHT_NAVY_COLOR_FILTER = ColorMatrixColorFilter(
+        // فلتر ليلي كحلي احترافي يحافظ على تدرج ألوان الطرق والمياه والحدائق ويجعل الخلفية داكنة متطابقة مع اللانشر
+        private val NIGHT_CAR_COLOR_FILTER = ColorMatrixColorFilter(
             ColorMatrix(
                 floatArrayOf(
-                    -0.88f, 0f, 0f, 0f, 232f,
-                    0f, -0.84f, 0f, 0f, 236f,
-                    0f, 0f, -0.76f, 0f, 245f,
+                    0.330f, -0.963f, -0.187f, 0f, 228f,
+                    -0.490f, -0.143f, -0.187f, 0f, 234f,
+                    -0.490f, -0.963f, 0.633f, 0f, 248f,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+        )
+
+        // تخفيف خفيف لسطوع القمر الصناعي في الوضع الليلي حتى لا يجهد العين
+        private val NIGHT_SATELLITE_DIM_FILTER = ColorMatrixColorFilter(
+            ColorMatrix(
+                floatArrayOf(
+                    0.68f, 0f, 0f, 0f, 0f,
+                    0f, 0.70f, 0f, 0f, 0f,
+                    0f, 0f, 0.78f, 0f, 0f,
                     0f, 0f, 0f, 1f, 0f
                 )
             )
@@ -86,12 +108,12 @@ class EmbeddedMapHelper(
     private var carMarker: Marker? = null
     private var lastPoint: GeoPoint = GeoPoint(30.0131, 31.2089)
     private var isFollowingCar = true
-    private var useArabicOsmTiles = false
+    private var mapStyle = STYLE_OSM_ARABIC
     private var isDayTheme = false
 
-    fun initialize(dayTheme: Boolean, arabicOsm: Boolean, savedLat: Double, savedLon: Double) {
+    fun initialize(dayTheme: Boolean, style: Int, savedLat: Double, savedLon: Double) {
         isDayTheme = dayTheme
-        useArabicOsmTiles = arabicOsm
+        mapStyle = style
         lastPoint = GeoPoint(savedLat, savedLon)
 
         mapView.setMultiTouchControls(true)
@@ -100,7 +122,7 @@ class EmbeddedMapHelper(
         mapView.maxZoomLevel = 19.0
         mapView.isTilesScaledToDpi = true
 
-        applyMapAppearance(dayTheme, arabicOsm)
+        applyMapAppearance(dayTheme, style)
 
         mapView.controller.setZoom(16.0)
         mapView.controller.setCenter(lastPoint)
@@ -117,21 +139,28 @@ class EmbeddedMapHelper(
         mapView.invalidate()
     }
 
-    fun applyMapAppearance(dayTheme: Boolean, arabicOsm: Boolean) {
+    fun applyMapAppearance(dayTheme: Boolean, style: Int) {
         isDayTheme = dayTheme
-        useArabicOsmTiles = arabicOsm
+        mapStyle = style
 
-        // منع ظهور خلفية رمادية فاتحة أثناء تحميل بلاطات الخريطة في الوضع الليلي
         val tilesOverlay = mapView.overlayManager.tilesOverlay
         tilesOverlay.loadingBackgroundColor = Color.parseColor(if (dayTheme) "#E2E8F0" else "#090D16")
         tilesOverlay.loadingLineColor = Color.parseColor(if (dayTheme) "#CBD5E1" else "#1E293B")
 
-        if (arabicOsm) {
-            mapView.setTileSource(TileSourceFactory.MAPNIK)
-            tilesOverlay.setColorFilter(if (dayTheme) null else NIGHT_NAVY_COLOR_FILTER)
-        } else {
-            tilesOverlay.setColorFilter(null)
-            mapView.setTileSource(if (dayTheme) CARTO_VOYAGER_SOURCE else CARTO_DARK_SOURCE)
+        when (style) {
+            STYLE_ESRI_SATELLITE -> {
+                mapView.setTileSource(ESRI_SATELLITE_SOURCE)
+                tilesOverlay.setColorFilter(if (dayTheme) null else NIGHT_SATELLITE_DIM_FILTER)
+            }
+            STYLE_ESRI_STREETS -> {
+                mapView.setTileSource(ESRI_STREETS_SOURCE)
+                tilesOverlay.setColorFilter(if (dayTheme) null else NIGHT_CAR_COLOR_FILTER)
+            }
+            else -> {
+                // خريطة OpenStreetMap العربية المجانية بالكامل (صفر API Key)
+                mapView.setTileSource(TileSourceFactory.MAPNIK)
+                tilesOverlay.setColorFilter(if (dayTheme) null else NIGHT_CAR_COLOR_FILTER)
+            }
         }
 
         carMarker?.icon = createCarArrowDrawable(dayTheme)
