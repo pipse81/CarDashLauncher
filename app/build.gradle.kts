@@ -11,8 +11,8 @@ android {
         applicationId = "com.cardash.launcher"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "5.1.0"
+        versionCode = 7
+        versionName = "6.0.0"
     }
 
     buildTypes {
@@ -51,9 +51,6 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
-
-    // Ultra-lightweight native embedded map (zero API key, low RAM, rounded corners, Day/Night)
-    implementation("org.osmdroid:osmdroid-android:6.1.18")
 
     // Lightweight hardware-accelerated local & USB audio/video playback
     implementation("androidx.media3:media3-exoplayer:1.4.1")

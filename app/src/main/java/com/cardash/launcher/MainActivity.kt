@@ -1,7 +1,6 @@
 package com.cardash.launcher
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.app.ActivityOptions
 import android.app.UiModeManager
 import android.content.BroadcastReceiver
@@ -12,15 +11,14 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Rect
 import android.hardware.usb.UsbManager
-import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -43,7 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), BezelOverlayManager.OverlayCallbacks {
 
     companion object {
         private const val MAPS_PKG = "com.google.android.apps.maps"
@@ -54,7 +52,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var speedometerManager: SpeedometerManager
-    private lateinit var embeddedMapHelper: EmbeddedMapHelper
+    private lateinit var bezelOverlay: BezelOverlayManager
     private lateinit var appAdapter: AppSidebarAdapter
     private var exoPlayer: ExoPlayer? = null
 
@@ -65,8 +63,12 @@ class MainActivity : AppCompatActivity() {
     private var usbOnlyFilter = false
     private var isUsbConnected = false
 
+    private var isMapsPinned = false
+    private var hasAutoLaunchedMaps = false
+    private var activeRightPkg: String? = null
+    private var activeRightLabel: String = "الراديو FM"
+
     private var isCurrentlyDayTheme = false
-    private var currentMapStyle = EmbeddedMapHelper.STYLE_OSM_ARABIC
     private var lastWeatherResult: WeatherResult? = null
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -136,35 +138,33 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // تهيئة مسار الكاش وهوية الخريطة قبل بناء الواجهة
-        EmbeddedMapHelper.preConfigureOsm(applicationContext)
-
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.mapsZoneContainer.clipToOutline = true
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         enableImmersiveFullscreen()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                // يبقى اللانشر مفتوحاً كشاشة رئيسية للسيارة
+                // يبقى اللانشر مفتوحاً كشاشة سيارة رئيسية
             }
         })
 
-        currentMapStyle = prefs.getInt("map_style_v51", EmbeddedMapHelper.STYLE_OSM_ARABIC)
+        bezelOverlay = BezelOverlayManager(this).apply {
+            setCallbacks(this@MainActivity)
+        }
 
         setupClockFromSettings()
         restoreCachedWeather()
         setupSidebar()
-        setupEmbeddedMap()
+        setupMapsButtons()
         setupMediaPlayer()
         setupSpeedAndWeather()
         registerUsbReceivers()
         requestNeededPermissions()
         updateLayoutForSplitScreen(isInMultiWindowMode)
 
-        // تطبيق المظهر النهاري أو الليلي (على كامل الشاشة + الخريطة المدمجة فوراً)
+        // تطبيق الوضع الليلي (الافتراضي) ومزامنة النظام
         applySelectedThemeMode(syncSystem = true)
 
         binding.btnSettings.setOnClickListener { showSettingsDialog() }
@@ -172,27 +172,39 @@ class MainActivity : AppCompatActivity() {
         binding.btnDayNight.setOnLongClickListener {
             prefs.edit().putInt("theme_mode", THEME_AUTO).apply()
             applySelectedThemeMode(syncSystem = true)
-            Toast.makeText(this, "تم تفعيل المظهر التلقائي (نهاري صباحاً / ليلي مساءً)", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "تم تفعيل المظهر التلقائي (نهاري/ليلي حسب الوقت)", Toast.LENGTH_SHORT).show()
             true
         }
-        binding.btnQuickMaps.setOnClickListener { openGoogleMapsNavigation() }
+        binding.btnQuickMaps.setOnClickListener { launchGoogleMapsInLeftZone() }
         binding.clockCard.setOnClickListener { toggleClockStyle() }
         binding.weatherCard.setOnClickListener { showInteractiveWeatherDialog() }
+        binding.tvOverlayStatus.setOnClickListener { requestOverlayPermission() }
+        binding.tvFreeformStatus.setOnClickListener { openDeveloperOptions() }
+
+        // تشغيل خرائط جوجل أوتوماتيكياً داخل البرواز عند البدء
+        scheduleAutoLaunchGoogleMapsOnStartup()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // استعادة البراويز تلقائياً عند العودة لشاشة السيارة
+        bezelOverlay.restoreAllIfActive()
     }
 
     override fun onResume() {
         super.onResume()
-        embeddedMapHelper.onResume()
         updateLayoutForSplitScreen(isInMultiWindowMode)
+        updateStatusBadges()
         checkUsbAndUpdateBadge(autoLoadIfAttached = false)
         if (prefs.getInt("theme_mode", THEME_NIGHT) == THEME_AUTO) {
             applySelectedThemeMode(syncSystem = false)
         }
     }
 
-    override fun onPause() {
-        super.onPause()
-        embeddedMapHelper.onPause()
+    override fun onStop() {
+        super.onStop()
+        // إخفاء البراويز تلقائياً عندما يغطي شاشة السيارة تطبيق بملء الشاشة (مثل الإعدادات)
+        bezelOverlay.hideAllTemporarily()
     }
 
     override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
@@ -207,6 +219,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateLayoutForSplitScreen(inSplitScreen: Boolean) {
         binding.mapsZoneContainer.visibility = if (inSplitScreen) View.GONE else View.VISIBLE
+        if (inSplitScreen) {
+            bezelOverlay.hideAllTemporarily()
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -230,73 +245,101 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // === 1. إعداد الخريطة المدمجة الحية (مجانية 100% بدون API Key + حواف دائرية + نهاري/ليلي) ===
-    @SuppressLint("ClickableViewAccessibility")
-    private fun setupEmbeddedMap() {
-        val savedLat = prefs.getFloat("last_lat", 30.0131f).toDouble()
-        val savedLon = prefs.getFloat("last_lon", 31.2089f).toDouble()
-        val initialDay = shouldUseDayTheme(prefs.getInt("theme_mode", THEME_NIGHT))
-
-        embeddedMapHelper = EmbeddedMapHelper(this, binding.embeddedMapView)
-        embeddedMapHelper.initialize(
-            dayTheme = initialDay,
-            style = currentMapStyle,
-            savedLat = savedLat,
-            savedLon = savedLon
-        )
-
-        binding.embeddedMapView.setOnTouchListener { _, event ->
-            if (event.action == MotionEvent.ACTION_MOVE && embeddedMapHelper.isFollowing()) {
-                embeddedMapHelper.setFollowingCar(false)
-                updateMapFollowBadge()
-            }
-            false
-        }
-
-        binding.btnMapZoomIn.setOnClickListener { embeddedMapHelper.zoomIn() }
-        binding.btnMapZoomOut.setOnClickListener { embeddedMapHelper.zoomOut() }
-
-        binding.btnMapRecenter.setOnClickListener {
-            embeddedMapHelper.setFollowingCar(true)
-            speedometerManager.getLastLocation()?.let { embeddedMapHelper.updateCarLocation(it) }
-            updateMapFollowBadge()
-        }
-
-        // التبديل الدائري بين 3 خرائط مجانية بدون API Key: (عربي OSM / طرق Esri / قمر صناعي)
-        binding.btnMapStyle.setOnClickListener {
-            currentMapStyle = (currentMapStyle + 1) % 3
-            prefs.edit().putInt("map_style_v51", currentMapStyle).apply()
-            embeddedMapHelper.applyMapAppearance(isCurrentlyDayTheme, currentMapStyle)
-            updateMapStyleButtonLabel()
-        }
-
-        binding.btnOpenGoogleMaps.setOnClickListener { openGoogleMapsNavigation() }
-
-        updateMapStyleButtonLabel()
-        updateMapFollowBadge()
+    // === استجابات أزرار البرواز العلوي (تعمل بدون فقدان التركيز أو إخفاء خرائط جوجل!) ===
+    override fun onToggleDayNight() {
+        toggleDayNightQuick()
     }
 
-    private fun updateMapStyleButtonLabel() {
-        binding.btnMapStyle.text = when (currentMapStyle) {
-            EmbeddedMapHelper.STYLE_ESRI_STREETS -> "خريطة طرق"
-            EmbeddedMapHelper.STYLE_ESRI_SATELLITE -> "قمر صناعي"
-            else -> "خريطة عربي"
+    override fun onMapsFullscreen() {
+        bezelOverlay.hideAllTemporarily()
+        launchAppFullscreen(MAPS_PKG)
+    }
+
+    override fun onMapsDarkDimToggle() {
+        val current = prefs.getBoolean("maps_night_dim", false)
+        prefs.edit().putBoolean("maps_night_dim", !current).apply()
+        syncBezelOverlayStyle()
+        val msg = if (!current) "تم تفعيل التعتيم الليلي فوق الخريطة" else "تم إيقاف التعتيم فوق الخريطة"
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    }
+
+    override fun onHideMapsOverlay() {
+        isMapsPinned = false
+        bezelOverlay.hideMapsBezel(keepBounds = false)
+        bringSelfToFrontClean()
+    }
+
+    override fun onSelectRadio() {
+        exoPlayer?.pause()
+        selectMediaTab(binding.btnTabRadio)
+        openBuiltInFmRadioInMediaBox()
+    }
+
+    override fun onSelectMusic() {
+        activeRightPkg = null
+        bezelOverlay.hideRightBezel(keepBounds = false)
+        currentMediaIsVideo = false
+        selectMediaTab(binding.btnTabMusic)
+        loadAndPlayLocalMedia(isVideo = false)
+        bringSelfThenKeepMaps()
+    }
+
+    override fun onSelectVideo() {
+        activeRightPkg = null
+        bezelOverlay.hideRightBezel(keepBounds = false)
+        currentMediaIsVideo = true
+        selectMediaTab(binding.btnTabVideo)
+        loadAndPlayLocalMedia(isVideo = true)
+        bringSelfThenKeepMaps()
+    }
+
+    override fun onSelectYoutube() {
+        exoPlayer?.pause()
+        selectMediaTab(binding.btnTabYoutube)
+        openYoutubeInMediaBox()
+    }
+
+    override fun onHideRightOverlay() {
+        activeRightPkg = null
+        bezelOverlay.hideRightBezel(keepBounds = false)
+        bringSelfThenKeepMaps()
+    }
+
+    private fun bringSelfToFrontClean() {
+        val selfIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_NO_ANIMATION
+        }
+        startActivity(selfIntent)
+    }
+
+    private fun bringSelfThenKeepMaps() {
+        bringSelfToFrontClean()
+        if (isMapsPinned && isFreeformModeEnabled()) {
+            mainHandler.postDelayed({
+                launchFreeformClean(MAPS_PKG, binding.mapsZoneContainer, silent = true)
+                bezelOverlay.showMapsBezel(getViewScreenRect(binding.mapsZoneContainer))
+            }, 140L)
         }
     }
 
-    private fun updateMapFollowBadge() {
-        val following = embeddedMapHelper.isFollowing()
-        val greenRes = if (isCurrentlyDayTheme) R.color.accent_day_green else R.color.accent_green
-        val amberRes = if (isCurrentlyDayTheme) R.color.accent_day_amber else R.color.accent_amber
-        binding.tvMapFollowBadge.text = if (following) "تتبع السيارة ●" else "تصفح حر ○"
-        binding.tvMapFollowBadge.setTextColor(ContextCompat.getColor(this, if (following) greenRes else amberRes))
+    // === 0. تشغيل خرائط جوجل تلقائياً مع بدء التشغيل ===
+    private fun scheduleAutoLaunchGoogleMapsOnStartup() {
+        val autoLaunch = prefs.getBoolean("auto_launch_maps_on_start", true)
+        if (!autoLaunch || hasAutoLaunchedMaps || isInMultiWindowMode) return
+
+        binding.mapsZoneContainer.post {
+            mainHandler.postDelayed({
+                if (!isFinishing && !isDestroyed && !hasAutoLaunchedMaps && !isInMultiWindowMode) {
+                    if (isFreeformModeEnabled() && packageManager.getLaunchIntentForPackage(MAPS_PKG) != null) {
+                        hasAutoLaunchedMaps = true
+                        launchGoogleMapsInLeftZone()
+                    }
+                }
+            }, 650L)
+        }
     }
 
-    private fun openGoogleMapsNavigation() {
-        launchAppFullscreenClean(MAPS_PKG)
-    }
-
-    // === 2. نظام المظهر النهاري / الليلي / التلقائي ===
+    // === 1. المظهر النهاري / الليلي / التلقائي + البرواز ===
     private fun toggleDayNightQuick() {
         val nextMode = if (isCurrentlyDayTheme) THEME_NIGHT else THEME_DAY
         prefs.edit().putInt("theme_mode", nextMode).apply()
@@ -321,24 +364,31 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun syncBezelOverlayStyle() {
+        val captionDp = prefs.getInt("bezel_caption_dp", 38)
+        val dimMaps = prefs.getBoolean("maps_night_dim", false)
+        bezelOverlay.updateStyle(
+            dayTheme = isCurrentlyDayTheme,
+            captionHeightDp = captionDp,
+            nightDimMaps = dimMaps
+        )
+    }
+
     private fun applySelectedThemeMode(syncSystem: Boolean) {
         val mode = prefs.getInt("theme_mode", THEME_NIGHT)
         val dayMode = shouldUseDayTheme(mode)
         isCurrentlyDayTheme = dayMode
 
         val bgResColor = if (dayMode) R.color.bg_day_light else R.color.bg_deep_dark
-        val cardSurfaceColor = ContextCompat.getColor(this, if (dayMode) R.color.card_surface_day else R.color.card_surface)
-        val cardStrokeColor = ContextCompat.getColor(this, if (dayMode) R.color.card_stroke_day else R.color.card_stroke)
         val cardBgRes = if (dayMode) R.drawable.bg_card_light else R.drawable.bg_card_dark
         val tabBgRes = if (dayMode) R.drawable.bg_tab_selector_light else R.drawable.bg_tab_selector
         val usbBgRes = if (dayMode) R.drawable.bg_usb_badge_light else R.drawable.bg_usb_badge
-        val mapPillRes = if (dayMode) R.drawable.bg_map_pill_light else R.drawable.bg_map_pill_dark
-
         val primaryText = ContextCompat.getColor(this, if (dayMode) R.color.text_primary_day else R.color.text_primary)
         val secondaryText = ContextCompat.getColor(this, if (dayMode) R.color.text_secondary_day else R.color.text_secondary)
         val accentMain = ContextCompat.getColor(this, if (dayMode) R.color.accent_day_blue else R.color.accent_cyan)
         val accentGreen = ContextCompat.getColor(this, if (dayMode) R.color.accent_day_green else R.color.accent_green)
         val accentAmber = ContextCompat.getColor(this, if (dayMode) R.color.accent_day_amber else R.color.accent_amber)
+        val dividerColor = ContextCompat.getColor(this, if (dayMode) R.color.card_stroke_day else R.color.card_stroke)
 
         val rootColor = ContextCompat.getColor(this, bgResColor)
         binding.rootContainer.setBackgroundColor(rootColor)
@@ -346,35 +396,13 @@ class MainActivity : AppCompatActivity() {
         window.navigationBarColor = rootColor
 
         binding.sidebarContainer.setBackgroundResource(cardBgRes)
+        binding.mapsZoneContainer.setBackgroundResource(cardBgRes)
         binding.speedCard.setBackgroundResource(cardBgRes)
         binding.clockCard.setBackgroundResource(cardBgRes)
         binding.weatherCard.setBackgroundResource(cardBgRes)
         binding.mediaCardContainer.setBackgroundResource(cardBgRes)
-        binding.sidebarDivider.setBackgroundColor(cardStrokeColor)
+        binding.sidebarDivider.setBackgroundColor(dividerColor)
 
-        // بطاقة الخريطة المدمجة
-        binding.mapsZoneContainer.setCardBackgroundColor(cardSurfaceColor)
-        binding.mapsZoneContainer.strokeColor = cardStrokeColor
-        embeddedMapHelper.applyMapAppearance(dayMode, currentMapStyle)
-
-        listOf(
-            binding.btnMapStyle,
-            binding.btnOpenGoogleMaps,
-            binding.btnMapZoomIn,
-            binding.btnMapZoomOut,
-            binding.btnMapRecenter
-        ).forEach { btn ->
-            btn.setBackgroundResource(mapPillRes)
-        }
-        binding.tvMapFollowBadge.setBackgroundResource(mapPillRes)
-        binding.btnMapStyle.setTextColor(primaryText)
-        binding.btnOpenGoogleMaps.setTextColor(accentMain)
-        binding.btnMapZoomIn.setTextColor(primaryText)
-        binding.btnMapZoomOut.setTextColor(primaryText)
-        binding.btnMapRecenter.setTextColor(accentMain)
-        updateMapFollowBadge()
-
-        // القائمة الجانبية
         binding.btnSettings.setBackgroundResource(tabBgRes)
         ImageViewCompat.setImageTintList(binding.btnSettings, ColorStateList.valueOf(accentMain))
 
@@ -389,7 +417,13 @@ class MainActivity : AppCompatActivity() {
         binding.btnQuickMaps.setBackgroundResource(tabBgRes)
         ImageViewCompat.setImageTintList(binding.btnQuickMaps, ColorStateList.valueOf(accentGreen))
 
-        // الساعة والسرعة والطقس
+        ImageViewCompat.setImageTintList(binding.ivMapsIcon, ColorStateList.valueOf(accentMain))
+        binding.tvMapsTitle.setTextColor(primaryText)
+        binding.tvOverlayStatus.setBackgroundResource(tabBgRes)
+        binding.tvFreeformStatus.setBackgroundResource(tabBgRes)
+        binding.btnLaunchMapsFull.setBackgroundResource(if (dayMode) R.drawable.bg_tab_selector_light else R.drawable.bg_button_secondary)
+        binding.btnLaunchMapsFull.setTextColor(primaryText)
+
         binding.digitalClock.setTextColor(primaryText)
         if (dayMode) {
             binding.digitalClock.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
@@ -405,7 +439,6 @@ class MainActivity : AppCompatActivity() {
         binding.weatherVisualView.setDayTheme(dayMode)
         appAdapter.setDayTheme(dayMode)
 
-        // مركز الميديا
         listOf(binding.btnTabRadio, binding.btnTabMusic, binding.btnTabVideo, binding.btnTabYoutube).forEach { btn ->
             btn.setBackgroundResource(tabBgRes)
             btn.setTextColor(primaryText)
@@ -413,8 +446,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnUsbFilter.setBackgroundResource(usbBgRes)
         updateUsbButtonVisual()
 
-        binding.mediaDisplayCard.setCardBackgroundColor(Color.parseColor(if (dayMode) "#E2E8F0" else "#060911"))
-        binding.tvMediaModeHint.setTextColor(secondaryText)
+        binding.mediaDisplayFrame.setBackgroundColor(Color.parseColor(if (dayMode) "#E2E8F0" else "#060911"))
         binding.tvNowPlaying.setBackgroundColor(Color.parseColor(if (dayMode) "#D9FFFFFF" else "#BD090D16"))
         binding.tvNowPlaying.setTextColor(primaryText)
 
@@ -427,6 +459,9 @@ class MainActivity : AppCompatActivity() {
         ImageViewCompat.setImageTintList(binding.btnMediaPrev, ColorStateList.valueOf(primaryText))
         ImageViewCompat.setImageTintList(binding.btnMediaPlayPause, ColorStateList.valueOf(accentMain))
         ImageViewCompat.setImageTintList(binding.btnMediaNext, ColorStateList.valueOf(primaryText))
+
+        syncBezelOverlayStyle()
+        updateStatusBadges()
 
         if (prefs.getBoolean("auto_brightness_theme", false)) {
             val lp = window.attributes
@@ -453,7 +488,195 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // === 3. مراقبة الفلاشة USB تلقائياً ===
+    // === 2. الفحص والصلاحيات (صلاحية البرواز التغطية + النوافذ الحرة) ===
+    private fun isFreeformModeEnabled(): Boolean {
+        return try {
+            val freeform = Settings.Global.getInt(contentResolver, "enable_freeform_support", 0)
+            val resizable = Settings.Global.getInt(contentResolver, "force_resizable_activities", 0)
+            freeform == 1 && resizable == 1
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun isDefaultHomeLauncher(): Boolean {
+        return try {
+            val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            val resolveInfo = packageManager.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            resolveInfo?.activityInfo?.packageName == packageName
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun updateStatusBadges() {
+        val greenRes = if (isCurrentlyDayTheme) R.color.accent_day_green else R.color.accent_green
+        val amberRes = if (isCurrentlyDayTheme) R.color.accent_day_amber else R.color.accent_amber
+
+        if (bezelOverlay.canDraw()) {
+            binding.tvOverlayStatus.text = "برواز التغطية الدائري (إخفاء التايتل بار): مفعّل ✓"
+            binding.tvOverlayStatus.setTextColor(ContextCompat.getColor(this, greenRes))
+        } else {
+            binding.tvOverlayStatus.text = "اضغط هنا لتفعيل صلاحية (العرض فوق التطبيقات)\nلتغطية حواف وشريط خرائط جوجل والراديو"
+            binding.tvOverlayStatus.setTextColor(ContextCompat.getColor(this, amberRes))
+        }
+
+        if (isFreeformModeEnabled()) {
+            binding.tvFreeformStatus.text = "النوافذ الحرة (Freeform): مفعّل ✓"
+            binding.tvFreeformStatus.setTextColor(ContextCompat.getColor(this, greenRes))
+        } else {
+            binding.tvFreeformStatus.text = "فعّل (Enable freeform windows) من خيارات المطور وأعد التشغيل"
+            binding.tvFreeformStatus.setTextColor(ContextCompat.getColor(this, amberRes))
+        }
+    }
+
+    private fun requestOverlayPermission() {
+        if (bezelOverlay.canDraw()) {
+            Toast.makeText(this, "صلاحية البرواز التغطية مفعّلة بالفعل ✓", Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName")
+            )
+            startActivity(intent)
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+
+    private fun openDeveloperOptions() {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+
+    private fun getViewScreenRect(view: View): Rect {
+        val loc = IntArray(2)
+        view.getLocationOnScreen(loc)
+        return Rect(loc[0], loc[1], loc[0] + view.width, loc[1] + view.height)
+    }
+
+    // === 3. تشغيل خرائط جوجل والراديو داخل البرواز الدائري ===
+    private fun launchGoogleMapsInLeftZone() {
+        isMapsPinned = true
+        val bounds = getViewScreenRect(binding.mapsZoneContainer)
+        launchFreeformClean(MAPS_PKG, binding.mapsZoneContainer, silent = false)
+        if (bezelOverlay.canDraw()) {
+            mainHandler.postDelayed({
+                bezelOverlay.showMapsBezel(bounds)
+            }, 120L)
+        }
+    }
+
+    private fun launchRightAppInZone(pkgName: String, label: String, targetView: View) {
+        if (packageManager.getLaunchIntentForPackage(pkgName) == null) {
+            Toast.makeText(this, "التطبيق غير مثبت على التابلت", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        activeRightPkg = pkgName
+        activeRightLabel = label
+        val rightRect = getViewScreenRect(targetView)
+
+        val needResurfaceMaps = isMapsPinned && isFreeformModeEnabled() && !isDefaultHomeLauncher()
+        if (needResurfaceMaps) {
+            val mapsRect = getViewScreenRect(binding.mapsZoneContainer)
+            launchFreeformClean(MAPS_PKG, binding.mapsZoneContainer, silent = true)
+            mainHandler.postDelayed({
+                launchFreeformClean(pkgName, targetView, silent = false)
+                if (bezelOverlay.canDraw()) {
+                    bezelOverlay.showMapsBezel(mapsRect)
+                    bezelOverlay.showRightBezel(rightRect, label)
+                }
+            }, 110L)
+        } else {
+            launchFreeformClean(pkgName, targetView, silent = false)
+            if (bezelOverlay.canDraw()) {
+                mainHandler.postDelayed({
+                    bezelOverlay.showRightBezel(rightRect, label)
+                    if (isMapsPinned) {
+                        bezelOverlay.showMapsBezel(getViewScreenRect(binding.mapsZoneContainer))
+                    }
+                }, 120L)
+            }
+        }
+    }
+
+    private fun launchFreeformClean(pkgName: String, targetView: View, silent: Boolean) {
+        val resolvedIntent = packageManager.getLaunchIntentForPackage(pkgName)
+        if (resolvedIntent == null) {
+            if (!silent) Toast.makeText(this, "التطبيق غير مثبت على التابلت", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val bounds = getViewScreenRect(targetView)
+        val cleanIntent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+            component = resolvedIntent.component
+            `package` = pkgName
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                Intent.FLAG_ACTIVITY_NO_ANIMATION
+        }
+
+        val options = ActivityOptions.makeBasic()
+        if (bounds.width() > 100 && bounds.height() > 100) {
+            options.setLaunchBounds(bounds)
+        }
+
+        try {
+            val method = ActivityOptions::class.java.getMethod(
+                "setLaunchWindowingMode",
+                Int::class.javaPrimitiveType
+            )
+            method.invoke(options, 5)
+        } catch (_: Exception) {
+        }
+
+        val bundle = options.toBundle()
+        bundle.putInt("android.activity.windowingMode", 5)
+
+        try {
+            startActivity(cleanIntent, bundle)
+        } catch (_: Exception) {
+            try {
+                startActivity(resolvedIntent)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun launchAppFullscreen(pkgName: String) {
+        val intent = packageManager.getLaunchIntentForPackage(pkgName)
+        if (intent != null) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val options = ActivityOptions.makeBasic()
+            try {
+                val method = ActivityOptions::class.java.getMethod(
+                    "setLaunchWindowingMode",
+                    Int::class.javaPrimitiveType
+                )
+                method.invoke(options, 1)
+            } catch (_: Exception) {
+            }
+            val bundle = options.toBundle()
+            bundle.putInt("android.activity.windowingMode", 1)
+            try {
+                startActivity(intent, bundle)
+            } catch (_: Exception) {
+                startActivity(intent)
+            }
+        } else {
+            Toast.makeText(this, "التطبيق غير متاح على الجهاز", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // === 4. مراقبة الفلاشة USB تلقائياً ===
     private fun registerUsbReceivers() {
         val mediaFilter = IntentFilter().apply {
             addAction(Intent.ACTION_MEDIA_MOUNTED)
@@ -532,6 +755,8 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 if (chosenItems.isNotEmpty()) {
+                    activeRightPkg = null
+                    bezelOverlay.hideRightBezel(keepBounds = false)
                     currentPlaylist = chosenItems
                     currentTrackIndex = 0
                     if (autoPlayUsb && exoPlayer?.isPlaying != true) {
@@ -544,48 +769,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // === 4. القائمة الجانبية وفتح التطبيقات بملء الشاشة النظيف (بدون شريط النوافذ الحرة الرمادي) ===
+    // === 5. القائمة الجانبية ===
     private fun setupSidebar() {
         appAdapter = AppSidebarAdapter(
-            onAppClick = { app -> launchAppFullscreenClean(app.packageName) },
-            onAppLongClick = { app -> launchAppFullscreenClean(app.packageName) }
+            onAppClick = { app ->
+                if (app.packageName == MAPS_PKG) {
+                    launchGoogleMapsInLeftZone()
+                } else {
+                    launchRightAppInZone(app.packageName, app.label, binding.dashboardContainer)
+                }
+            },
+            onAppLongClick = { app ->
+                bezelOverlay.hideAllTemporarily()
+                launchAppFullscreen(app.packageName)
+            }
         )
         binding.rvSidebarApps.layoutManager = LinearLayoutManager(this)
         binding.rvSidebarApps.setHasFixedSize(true)
         binding.rvSidebarApps.adapter = appAdapter
 
         loadInstalledApps()
-    }
-
-    /**
-     * يُجبر التطبيق المفتوح على العمل بملء الشاشة النظيف (WINDOWING_MODE_FULLSCREEN = 1)
-     * حتى لا يعيد أندرويد فتح الراديو أو خرائط جوجل داخل نافذة حرة رمادية قديمة.
-     */
-    private fun launchAppFullscreenClean(pkgName: String) {
-        val intent = packageManager.getLaunchIntentForPackage(pkgName)
-        if (intent == null) {
-            Toast.makeText(this, "التطبيق غير متاح على الجهاز", Toast.LENGTH_SHORT).show()
-            return
-        }
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-        val options = ActivityOptions.makeBasic()
-        try {
-            val method = ActivityOptions::class.java.getMethod(
-                "setLaunchWindowingMode",
-                Int::class.javaPrimitiveType
-            )
-            method.invoke(options, 1) // WINDOWING_MODE_FULLSCREEN
-        } catch (_: Exception) {
-        }
-        val bundle = options.toBundle()
-        bundle.putInt("android.activity.windowingMode", 1)
-
-        try {
-            startActivity(intent, bundle)
-        } catch (_: Exception) {
-            startActivity(intent)
-        }
     }
 
     private fun loadInstalledApps() {
@@ -614,7 +817,17 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // === 5. السرعة والـ GPS وتحديث موقع السيارة على الخريطة المدمجة + الطقس ===
+    // === 6. أزرار الخرائط ===
+    private fun setupMapsButtons() {
+        binding.btnLaunchMapsSplit.setOnClickListener { launchGoogleMapsInLeftZone() }
+        binding.btnLaunchMapsFull.setOnClickListener {
+            isMapsPinned = false
+            bezelOverlay.hideAllTemporarily()
+            launchAppFullscreen(MAPS_PKG)
+        }
+    }
+
+    // === 7. السرعة والطقس ===
     private fun setupSpeedAndWeather() {
         speedometerManager = SpeedometerManager(
             context = this,
@@ -630,14 +843,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 binding.tvGpsStatus.setTextColor(ContextCompat.getColor(this, colorRes))
             },
-            onLocationFix = { location ->
-                embeddedMapHelper.updateCarLocation(location)
-                prefs.edit()
-                    .putFloat("last_lat", location.latitude.toFloat())
-                    .putFloat("last_lon", location.longitude.toFloat())
-                    .apply()
-            },
-            onWeatherCoordinatesReady = { lat, lon ->
+            onLocationReady = { lat, lon ->
                 fetchAndDisplayWeather(lat, lon)
             }
         )
@@ -712,7 +918,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // === 6. الساعة المكبّرة (رقمي / أنالوج) ===
+    // === 8. الساعة ===
     private fun setupClockFromSettings() {
         val isAnalog = prefs.getBoolean("clock_analog", false)
         val is24Hour = prefs.getBoolean("clock_24h", false)
@@ -740,7 +946,7 @@ class MainActivity : AppCompatActivity() {
         setupClockFromSettings()
     }
 
-    // === 7. مركز الميديا الموحّد ===
+    // === 9. مركز الميديا ===
     private fun setupMediaPlayer() {
         exoPlayer = ExoPlayer.Builder(this).build().also { player ->
             binding.mediaPlayerView.player = player
@@ -748,9 +954,6 @@ class MainActivity : AppCompatActivity() {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     val icon = if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
                     binding.btnMediaPlayPause.setImageResource(icon)
-                    if (isPlaying && currentMediaIsVideo) {
-                        binding.tvMediaModeHint.visibility = View.GONE
-                    }
                 }
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
@@ -765,20 +968,20 @@ class MainActivity : AppCompatActivity() {
         binding.btnTabRadio.setOnClickListener {
             selectMediaTab(binding.btnTabRadio)
             exoPlayer?.pause()
-            binding.tvMediaModeHint.visibility = View.VISIBLE
-            binding.tvMediaModeHint.text = "الراديو المحلي (FM)\nاختر المحطة ثم اضغط الرئيسية (Home) للاستماع في الخلفية"
-            openBuiltInFmRadio()
+            openBuiltInFmRadioInMediaBox()
         }
 
         binding.btnTabMusic.setOnClickListener {
+            activeRightPkg = null
+            bezelOverlay.hideRightBezel(keepBounds = false)
             currentMediaIsVideo = false
             selectMediaTab(binding.btnTabMusic)
-            binding.tvMediaModeHint.visibility = View.VISIBLE
-            binding.tvMediaModeHint.text = "مشغل الموسيقى (الذاكرة الداخلية + الفلاشة USB)"
             loadAndPlayLocalMedia(isVideo = false)
         }
 
         binding.btnTabVideo.setOnClickListener {
+            activeRightPkg = null
+            bezelOverlay.hideRightBezel(keepBounds = false)
             currentMediaIsVideo = true
             selectMediaTab(binding.btnTabVideo)
             loadAndPlayLocalMedia(isVideo = true)
@@ -787,13 +990,13 @@ class MainActivity : AppCompatActivity() {
         binding.btnTabYoutube.setOnClickListener {
             selectMediaTab(binding.btnTabYoutube)
             exoPlayer?.pause()
-            binding.tvMediaModeHint.visibility = View.VISIBLE
-            binding.tvMediaModeHint.text = "يوتيوب\nيمكنك التحكم بالصوت عبر الأزرار بالأسفل"
-            openYoutubeApp()
+            openYoutubeInMediaBox()
         }
 
         binding.btnUsbFilter.setOnClickListener {
             if (isUsbConnected) {
+                activeRightPkg = null
+                bezelOverlay.hideRightBezel(keepBounds = false)
                 usbOnlyFilter = !usbOnlyFilter
                 updateUsbButtonVisual()
                 val msg = if (usbOnlyFilter) "عرض ملفات الفلاشة USB فقط" else "عرض ملفات الذاكرة الداخلية + الفلاشة"
@@ -810,41 +1013,24 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnMediaPlayPause.setOnClickListener {
-            if (currentPlaylist.isNotEmpty() && (binding.btnTabMusic.isSelected || binding.btnTabVideo.isSelected)) {
-                exoPlayer?.let { if (it.isPlaying) it.pause() else it.play() }
-            } else {
-                sendSystemMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-            }
+            exoPlayer?.let { if (it.isPlaying) it.pause() else it.play() }
         }
 
         binding.btnMediaNext.setOnClickListener {
-            if (currentPlaylist.isNotEmpty() && (binding.btnTabMusic.isSelected || binding.btnTabVideo.isSelected)) {
+            if (currentPlaylist.isNotEmpty()) {
                 currentTrackIndex = (currentTrackIndex + 1) % currentPlaylist.size
                 playCurrentTrack()
-            } else {
-                sendSystemMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
             }
         }
 
         binding.btnMediaPrev.setOnClickListener {
-            if (currentPlaylist.isNotEmpty() && (binding.btnTabMusic.isSelected || binding.btnTabVideo.isSelected)) {
+            if (currentPlaylist.isNotEmpty()) {
                 currentTrackIndex = if (currentTrackIndex > 0) currentTrackIndex - 1 else currentPlaylist.lastIndex
                 playCurrentTrack()
-            } else {
-                sendSystemMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
             }
         }
 
         binding.btnPlaylist.setOnClickListener { showPlaylistDialog() }
-    }
-
-    private fun sendSystemMediaKey(keyCode: Int) {
-        try {
-            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
-            am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
-        } catch (_: Exception) {
-        }
     }
 
     private fun selectMediaTab(selected: View) {
@@ -852,7 +1038,12 @@ class MainActivity : AppCompatActivity() {
             .forEach { it.isSelected = (it == selected) }
     }
 
-    private fun openBuiltInFmRadio() {
+    private fun getMediaTargetZone(): View {
+        val useFullRightHalf = prefs.getBoolean("media_apps_full_right", false)
+        return if (useFullRightHalf) binding.dashboardContainer else binding.mediaCardContainer
+    }
+
+    private fun openBuiltInFmRadioInMediaBox() {
         val savedRadioPkg = prefs.getString("fm_radio_package", null)
         val radioPkg = savedRadioPkg ?: installedApps.firstOrNull {
             val pkg = it.packageName.lowercase()
@@ -862,20 +1053,20 @@ class MainActivity : AppCompatActivity() {
         }?.packageName
 
         if (radioPkg != null) {
-            binding.tvNowPlaying.text = "الراديو المحلي (FM) يعمل في الخلفية"
-            launchAppFullscreenClean(radioPkg)
+            binding.tvNowPlaying.text = "الراديو المحلي (FM) يعمل داخل البرواز"
+            launchRightAppInZone(radioPkg, "الراديو FM", getMediaTargetZone())
         } else {
             Toast.makeText(this, "اختر تطبيق الراديو المدمج من القائمة", Toast.LENGTH_LONG).show()
             showAppPickerDialog("اختر تطبيق الراديو المحلي (FM)", "fm_radio_package")
         }
     }
 
-    private fun openYoutubeApp() {
+    private fun openYoutubeInMediaBox() {
         val savedYtPkg = prefs.getString("youtube_package", null) ?: "com.google.android.youtube"
         val intent = packageManager.getLaunchIntentForPackage(savedYtPkg)
         if (intent != null) {
-            binding.tvNowPlaying.text = "يوتيوب"
-            launchAppFullscreenClean(savedYtPkg)
+            binding.tvNowPlaying.text = "يوتيوب يعمل داخل البرواز"
+            launchRightAppInZone(savedYtPkg, "يوتيوب", getMediaTargetZone())
         } else {
             Toast.makeText(this, "اختر تطبيق يوتيوب المثبت على الجهاز", Toast.LENGTH_SHORT).show()
             showAppPickerDialog("اختر تطبيق يوتيوب", "youtube_package")
@@ -914,7 +1105,6 @@ class MainActivity : AppCompatActivity() {
 
                 if (items.isEmpty()) {
                     currentPlaylist = emptyList()
-                    binding.tvMediaModeHint.visibility = View.VISIBLE
                     binding.tvNowPlaying.text = when {
                         usbOnlyFilter && isVideo -> "لا توجد ملفات فيديو على الفلاشة USB"
                         usbOnlyFilter && !isVideo -> "لا توجد ملفات موسيقى على الفلاشة USB"
@@ -934,10 +1124,6 @@ class MainActivity : AppCompatActivity() {
         val item = currentPlaylist.getOrNull(currentTrackIndex) ?: return
         val sourceTag = if (item.isFromUsb) "[USB] " else "[داخلي] "
         binding.tvNowPlaying.text = "${currentTrackIndex + 1}/${currentPlaylist.size}  •  $sourceTag${item.title}"
-        binding.tvMediaModeHint.visibility = if (currentMediaIsVideo) View.GONE else View.VISIBLE
-        if (!currentMediaIsVideo) {
-            binding.tvMediaModeHint.text = "♪  ${item.title}"
-        }
         exoPlayer?.apply {
             setMediaItem(MediaItem.fromUri(item.uri))
             prepare()
@@ -963,82 +1149,81 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    // === 8. الإعدادات ===
+    // === 10. الإعدادات ===
     private fun showSettingsDialog() {
         val themeMode = prefs.getInt("theme_mode", THEME_NIGHT)
         val themeLabel = when (themeMode) {
             THEME_DAY -> "نهاري"
             THEME_AUTO -> "تلقائي (حسب الوقت)"
-            else -> "ليلي"
+            else -> "ليلي (الدارك)"
         }
-        val mapLabel = when (currentMapStyle) {
-            EmbeddedMapHelper.STYLE_ESRI_STREETS -> "خريطة طرق"
-            EmbeddedMapHelper.STYLE_ESRI_SATELLITE -> "قمر صناعي"
-            else -> "خريطة عربي (OSM)"
-        }
-        val autoBrightness = prefs.getBoolean("auto_brightness_theme", false)
+        val captionDp = prefs.getInt("bezel_caption_dp", 38)
+        val dimMaps = prefs.getBoolean("maps_night_dim", false)
+        val autoLaunchMaps = prefs.getBoolean("auto_launch_maps_on_start", true)
         val isAnalog = prefs.getBoolean("clock_analog", false)
         val is24h = prefs.getBoolean("clock_24h", false)
         val autoPlayUsb = prefs.getBoolean("auto_play_usb", true)
 
         val options = arrayOf(
-            "المظهر (الشاشة + الخريطة المدمجة): $themeLabel",
-            "نوع الخريطة المدمجة (مجانية 100%): $mapLabel",
-            if (autoBrightness) "ضبط السطوع تلقائياً مع النهاري/الليلي: مفعّل ✓" else "ضبط السطوع تلقائياً مع النهاري/الليلي: معطّل",
+            "المظهر (الشاشة + البرواز): $themeLabel",
+            "تفعيل صلاحية البرواز التغطية (العرض فوق التطبيقات)",
+            "ضبط سمك تغطية الشريط العلوي للراديو والخرائط (حالياً ${captionDp}dp)",
+            if (dimMaps) "تعتيم ليلي إضافي فوق الخريطة: مفعّل ✓" else "تعتيم ليلي إضافي فوق الخريطة: معطّل",
+            "فتح إعدادات شاشة النظام (لتشغيل Dark Theme لجوجل ماب)",
+            if (autoLaunchMaps) "تشغيل خرائط جوجل تلقائياً عند البدء: مفعّل ✓" else "تشغيل خرائط جوجل تلقائياً عند البدء: معطّل",
             "تعيين CarDash Pro كشاشة رئيسية للسيارة",
-            "فتح خيارات المطور (لإغلاق النوافذ الحرة وإزالة الشريط الرمادي)",
             if (isAnalog) "نوع الساعة: تغيير إلى رقمية مكبّرة (Digital)" else "نوع الساعة: تغيير إلى عقارب (Analog)",
             if (is24h) "نظام الوقت: تغيير إلى 12 ساعة (AM/PM)" else "نظام الوقت: تغيير إلى 24 ساعة",
             if (autoPlayUsb) "الفلاشة USB: التشغيل التلقائي عند التوصيل (مفعّل)" else "الفلاشة USB: التشغيل التلقائي عند التوصيل (معطّل)",
             "ربط مجلد الفلاشة USB يدوياً",
             "تحديد برنامج الراديو المحلي (FM) المدمج",
             "تحديد برنامج يوتيوب الافتراضي",
-            "إعدادات نظام أندرويد"
+            "فتح خيارات المطور (النوافذ الحرة)"
         )
 
         AlertDialog.Builder(this)
-            .setTitle("إعدادات شاشة السيارة (CarDash Pro v5.1)")
+            .setTitle("إعدادات شاشة السيارة (CarDash Pro v6)")
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> showThemeModeDialog()
-                    1 -> showMapStyleDialog()
-                    2 -> {
-                        prefs.edit().putBoolean("auto_brightness_theme", !autoBrightness).apply()
-                        applySelectedThemeMode(syncSystem = false)
+                    1 -> requestOverlayPermission()
+                    2 -> showCaptionHeightPickerDialog()
+                    3 -> onMapsDarkDimToggle()
+                    4 -> startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS))
+                    5 -> {
+                        prefs.edit().putBoolean("auto_launch_maps_on_start", !autoLaunchMaps).apply()
+                        Toast.makeText(this, "تم تحديث التشغيل التلقائي لخرائط جوجل", Toast.LENGTH_SHORT).show()
                     }
-                    3 -> openHomeAppSettings()
-                    4 -> openDeveloperOptions()
-                    5 -> toggleClockStyle()
-                    6 -> {
+                    6 -> openHomeAppSettings()
+                    7 -> toggleClockStyle()
+                    8 -> {
                         prefs.edit().putBoolean("clock_24h", !is24h).apply()
                         setupClockFromSettings()
                     }
-                    7 -> {
+                    9 -> {
                         prefs.edit().putBoolean("auto_play_usb", !autoPlayUsb).apply()
                         Toast.makeText(this, "تم تحديث التشغيل التلقائي للفلاشة", Toast.LENGTH_SHORT).show()
                     }
-                    8 -> usbFolderPicker.launch(null)
-                    9 -> showAppPickerDialog("اختر تطبيق الراديو المحلي المدمج", "fm_radio_package")
-                    10 -> showAppPickerDialog("اختر تطبيق يوتيوب", "youtube_package")
-                    11 -> startActivity(Intent(Settings.ACTION_SETTINGS))
+                    10 -> usbFolderPicker.launch(null)
+                    11 -> showAppPickerDialog("اختر تطبيق الراديو المحلي المدمج", "fm_radio_package")
+                    12 -> showAppPickerDialog("اختر تطبيق يوتيوب", "youtube_package")
+                    13 -> openDeveloperOptions()
                 }
             }
             .show()
     }
 
-    private fun showMapStyleDialog() {
-        val styles = arrayOf(
-            "خريطة الشوارع العربية (OpenStreetMap — مجانية)",
-            "خريطة الطرق (Esri Streets — مجانية)",
-            "قمر صناعي (Esri Satellite — مجانية)"
-        )
+    private fun showCaptionHeightPickerDialog() {
+        val values = arrayOf(30, 34, 38, 42, 46, 50)
+        val labels = values.map { "${it}dp ${if (it == 38) "(الافتراضي)" else ""}" }.toTypedArray()
+        val current = prefs.getInt("bezel_caption_dp", 38)
+        val idx = values.indexOf(current).coerceAtLeast(0)
+
         AlertDialog.Builder(this)
-            .setTitle("اختر نوع الخريطة المدمجة")
-            .setSingleChoiceItems(styles, currentMapStyle) { dialog, which ->
-                currentMapStyle = which
-                prefs.edit().putInt("map_style_v51", which).apply()
-                embeddedMapHelper.applyMapAppearance(isCurrentlyDayTheme, which)
-                updateMapStyleButtonLabel()
+            .setTitle("ضبط ارتفاع تغطية الشريط الرمادي العلوي")
+            .setSingleChoiceItems(labels, idx) { dialog, which ->
+                prefs.edit().putInt("bezel_caption_dp", values[which]).apply()
+                syncBezelOverlayStyle()
                 dialog.dismiss()
             }
             .setNegativeButton("إلغاء", null)
@@ -1047,9 +1232,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun showThemeModeDialog() {
         val items = arrayOf(
-            "الوضع الليلي (داكن للشاشة والخريطة)",
-            "الوضع النهاري (فاتح وواضح تحت الشمس)",
-            "تلقائي (نهاري صباحاً وليلي مساءً تلقائياً)"
+            "الوضع الليلي (الدارك)",
+            "الوضع النهاري (فاتح للشمس)",
+            "تلقائي (نهاري صباحاً وليلي مساءً)"
         )
         val current = prefs.getInt("theme_mode", THEME_NIGHT)
         AlertDialog.Builder(this)
@@ -1066,14 +1251,6 @@ class MainActivity : AppCompatActivity() {
     private fun openHomeAppSettings() {
         try {
             startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
-        } catch (_: Exception) {
-            startActivity(Intent(Settings.ACTION_SETTINGS))
-        }
-    }
-
-    private fun openDeveloperOptions() {
-        try {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
         } catch (_: Exception) {
             startActivity(Intent(Settings.ACTION_SETTINGS))
         }
@@ -1116,6 +1293,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        bezelOverlay.hideAllTemporarily()
         mainHandler.removeCallbacksAndMessages(null)
         try {
             unregisterReceiver(mediaMountReceiver)
