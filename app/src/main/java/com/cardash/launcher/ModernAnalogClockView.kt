@@ -53,10 +53,10 @@ class ModernAnalogClockView @JvmOverloads constructor(
     }
 
     fun setDayTheme(dayMode: Boolean) {
-        ringPaint.color = Color.parseColor(if (dayMode) "#94A3B8" else "#334155")
-        hourPaint.color = Color.parseColor(if (dayMode) "#0F172A" else "#FFFFFF")
-        minutePaint.color = Color.parseColor(if (dayMode) "#334155" else "#CBD5E1")
-        secondPaint.color = Color.parseColor(if (dayMode) "#0284C7" else "#00E5FF")
+        ringPaint.color = Color.parseColor(if (dayMode) "#94A7BC" else "#334155")
+        hourPaint.color = Color.parseColor(if (dayMode) "#132033" else "#FFFFFF")
+        minutePaint.color = Color.parseColor(if (dayMode) "#3B4F66" else "#CBD5E1")
+        secondPaint.color = Color.parseColor(if (dayMode) "#0369A1" else "#00E5FF")
         invalidate()
     }
 

@@ -29,7 +29,7 @@ class WeatherVisualView @JvmOverloads constructor(
     private var windKmh: Int? = null
     private var weatherCode: Int = 0
     private var isDay: Boolean = true
-    private var description: String = "اضغط للتحديث"
+    private var description: String = "Tap to refresh"
 
     private var animPhase = 0f
     private var isAnimating = false
@@ -72,18 +72,18 @@ class WeatherVisualView @JvmOverloads constructor(
         color = Color.WHITE
         typeface = Typeface.DEFAULT_BOLD
         textAlign = Paint.Align.RIGHT
-        setShadowLayer(6f, 0f, 2f, Color.parseColor("#88000000"))
+        setShadowLayer(5f, 0f, 2f, Color.parseColor("#80000000"))
     }
     private val descPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#F1F5F9")
         typeface = Typeface.DEFAULT_BOLD
         textAlign = Paint.Align.RIGHT
-        setShadowLayer(4f, 0f, 1f, Color.parseColor("#88000000"))
+        setShadowLayer(4f, 0f, 1f, Color.parseColor("#80000000"))
     }
     private val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#DCE7F5")
         textAlign = Paint.Align.RIGHT
-        setShadowLayer(3f, 0f, 1f, Color.parseColor("#88000000"))
+        setShadowLayer(3f, 0f, 1f, Color.parseColor("#80000000"))
     }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -96,7 +96,7 @@ class WeatherVisualView @JvmOverloads constructor(
     private var gradientDirty = true
 
     fun setDayTheme(dayMode: Boolean) {
-        strokePaint.color = Color.parseColor(if (dayMode) "#6694A3B8" else "#33FFFFFF")
+        strokePaint.color = Color.parseColor(if (dayMode) "#99B3C2D4" else "#33FFFFFF")
         invalidate()
     }
 
@@ -151,16 +151,16 @@ class WeatherVisualView @JvmOverloads constructor(
     }
 
     private fun getSkyGradientColors(): Pair<Int, Int> {
-        val t = tempC ?: 24
+        val t = tempC ?: 22
         return when {
             isStorm() -> Pair(Color.parseColor("#1E293B"), Color.parseColor("#0F172A"))
             isRain() -> Pair(Color.parseColor("#1E3A5F"), Color.parseColor("#172554"))
             isFog() -> Pair(Color.parseColor("#334155"), Color.parseColor("#1E293B"))
             !isDay -> Pair(Color.parseColor("#0F172A"), Color.parseColor("#1E1B4B"))
-            t >= 34 -> Pair(Color.parseColor("#EA580C"), Color.parseColor("#7C2D12"))
-            t >= 26 -> Pair(Color.parseColor("#0284C7"), Color.parseColor("#1D4ED8"))
+            t >= 34 -> Pair(Color.parseColor("#D97706"), Color.parseColor("#7C2D12"))
+            t >= 26 -> Pair(Color.parseColor("#0284C7"), Color.parseColor("#1E40AF"))
             t <= 14 -> Pair(Color.parseColor("#0369A1"), Color.parseColor("#0F172A"))
-            else -> Pair(Color.parseColor("#0EA5E9"), Color.parseColor("#1E3A8A"))
+            else -> Pair(Color.parseColor("#0284C7"), Color.parseColor("#1E3A8A"))
         }
     }
 
@@ -179,7 +179,7 @@ class WeatherVisualView @JvmOverloads constructor(
 
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
 
-        val sceneCenterX = width * 0.24f
+        val sceneCenterX = width * 0.23f
         val sceneCenterY = height * 0.50f
         val baseSize = min(width * 0.34f, height * 0.72f)
 
@@ -220,31 +220,27 @@ class WeatherVisualView @JvmOverloads constructor(
             }
         }
 
-        val rightEdge = width - (16f * resources.displayMetrics.density)
-        tempPaint.textSize = (height * 0.44f).coerceIn(28f, 64f)
-        descPaint.textSize = (height * 0.18f).coerceIn(14f, 24f)
-        metaPaint.textSize = (height * 0.14f).coerceIn(11f, 18f)
+        val rightEdge = width - (14f * resources.displayMetrics.density)
+        tempPaint.textSize = (height * 0.42f).coerceIn(26f, 60f)
+        descPaint.textSize = (height * 0.17f).coerceIn(13f, 22f)
+        metaPaint.textSize = (height * 0.13f).coerceIn(10f, 16f)
 
-        val tempText = tempC?.let { "$it°" } ?: "--°"
-        val tempY = height * 0.46f
-        canvas.drawText(tempText, rightEdge, tempY, tempPaint)
-
-        val descY = height * 0.70f
-        canvas.drawText(description, rightEdge, descY, descPaint)
+        val tempText = tempC?.let { "$it°C" } ?: "--°C"
+        canvas.drawText(tempText, rightEdge, height * 0.46f, tempPaint)
+        canvas.drawText(description, rightEdge, height * 0.69f, descPaint)
 
         val details = buildString {
-            feelsLikeC?.let { append("محسوسة $it°") }
+            feelsLikeC?.let { append("Feels $it°") }
             humidity?.let {
                 if (isNotEmpty()) append(" • ")
-                append("رطوبة $it%")
+                append("Hum $it%")
             }
             windKmh?.let {
                 if (isNotEmpty()) append(" • ")
-                append("$it كم/س")
+                append("$it km/h")
             }
         }
-        val metaText = if (details.isNotEmpty()) details else "اضغط لعرض التفاصيل"
-        canvas.drawText(metaText, rightEdge, height * 0.90f, metaPaint)
+        canvas.drawText(if (details.isNotEmpty()) details else "Tap for details", rightEdge, height * 0.89f, metaPaint)
 
         canvas.restoreToCount(saveCount)
         canvas.drawPath(clipPath, strokePaint)
@@ -280,22 +276,14 @@ class WeatherVisualView @JvmOverloads constructor(
     private fun drawCrescentMoon(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
         glowPaint.color = Color.parseColor("#2A93C5FD")
         canvas.drawCircle(cx, cy, radius * 1.45f, glowPaint)
-
         sunPaint.color = Color.parseColor("#FEF3C7")
         canvas.drawCircle(cx, cy, radius, sunPaint)
-
         sunPaint.color = Color.parseColor("#131838")
         canvas.drawCircle(cx + radius * 0.36f, cy - radius * 0.22f, radius * 0.85f, sunPaint)
     }
 
     private fun drawNightStars(canvas: Canvas) {
-        val coords = arrayOf(
-            0.08f to 0.22f,
-            0.16f to 0.78f,
-            0.36f to 0.20f,
-            0.44f to 0.75f,
-            0.52f to 0.30f
-        )
+        val coords = arrayOf(0.08f to 0.22f, 0.16f to 0.78f, 0.36f to 0.20f, 0.44f to 0.75f, 0.52f to 0.30f)
         coords.forEachIndexed { idx, (fx, fy) ->
             val twinkle = (0.4f + 0.6f * ((sin(animPhase * 1.8f + idx * 1.5f) + 1f) * 0.5f))
             starPaint.alpha = (twinkle * 220).toInt()
@@ -309,15 +297,7 @@ class WeatherVisualView @JvmOverloads constructor(
         canvas.drawCircle(cx - r * 0.95f, cy + r * 0.2f, r * 0.85f, cloudPaint)
         canvas.drawCircle(cx - r * 0.15f, cy - r * 0.25f, r * 1.10f, cloudPaint)
         canvas.drawCircle(cx + r * 0.85f, cy + r * 0.12f, r * 0.88f, cloudPaint)
-        canvas.drawRoundRect(
-            cx - r * 1.75f,
-            cy + r * 0.1f,
-            cx + r * 1.65f,
-            cy + r * 1.05f,
-            r * 0.5f,
-            r * 0.5f,
-            cloudPaint
-        )
+        canvas.drawRoundRect(cx - r * 1.75f, cy + r * 0.1f, cx + r * 1.65f, cy + r * 1.05f, r * 0.5f, r * 0.5f, cloudPaint)
     }
 
     private fun drawRainDrops(canvas: Canvas, cx: Float, startY: Float, size: Float) {
@@ -348,15 +328,7 @@ class WeatherVisualView @JvmOverloads constructor(
         for (i in -1..1) {
             val drift = sin(animPhase * 0.9f + i) * 10f
             val y = cy + i * (size * 0.22f)
-            canvas.drawRoundRect(
-                cx - size * 0.45f + drift,
-                y - 5f,
-                cx + size * 0.45f + drift,
-                y + 5f,
-                5f,
-                5f,
-                cloudPaint
-            )
+            canvas.drawRoundRect(cx - size * 0.45f + drift, y - 5f, cx + size * 0.45f + drift, y + 5f, 5f, 5f, cloudPaint)
         }
     }
 }

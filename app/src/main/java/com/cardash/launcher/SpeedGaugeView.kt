@@ -50,9 +50,9 @@ class SpeedGaugeView @JvmOverloads constructor(
 
     fun setDayTheme(dayMode: Boolean) {
         isDayTheme = dayMode
-        trackPaint.color = Color.parseColor(if (dayMode) "#CBD5E1" else "#1E293B")
-        speedTextPaint.color = Color.parseColor(if (dayMode) "#0F172A" else "#FFFFFF")
-        unitTextPaint.color = Color.parseColor(if (dayMode) "#475569" else "#94A3B8")
+        trackPaint.color = Color.parseColor(if (dayMode) "#C0CEDE" else "#1E293B")
+        speedTextPaint.color = Color.parseColor(if (dayMode) "#132033" else "#FFFFFF")
+        unitTextPaint.color = Color.parseColor(if (dayMode) "#475A73" else "#94A3B8")
         updateProgressColor()
         invalidate()
     }
@@ -68,8 +68,8 @@ class SpeedGaugeView @JvmOverloads constructor(
     private fun updateProgressColor() {
         progressPaint.color = when {
             currentSpeed >= 120 -> Color.parseColor(if (isDayTheme) "#DC2626" else "#FF3D00")
-            currentSpeed >= 90 -> Color.parseColor(if (isDayTheme) "#D97706" else "#FFB300")
-            else -> Color.parseColor(if (isDayTheme) "#0284C7" else "#00E5FF")
+            currentSpeed >= 90 -> Color.parseColor(if (isDayTheme) "#B45309" else "#FFB300")
+            else -> Color.parseColor(if (isDayTheme) "#0369A1" else "#00E5FF")
         }
     }
 
@@ -78,11 +78,11 @@ class SpeedGaugeView @JvmOverloads constructor(
         val size = min(width, height).toFloat()
         if (size <= 0f) return
 
-        val stroke = (size * 0.085f).coerceIn(12f, 24f)
+        val stroke = (size * 0.085f).coerceIn(11f, 22f)
         trackPaint.strokeWidth = stroke
         progressPaint.strokeWidth = stroke
 
-        val padding = stroke + 10f
+        val padding = stroke + 8f
         val left = (width - size) / 2f + padding
         val top = (height - size) / 2f + padding
         arcRect.set(left, top, left + size - padding * 2f, top + size - padding * 2f)

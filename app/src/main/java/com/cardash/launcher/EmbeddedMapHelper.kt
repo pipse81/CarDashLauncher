@@ -1,3 +1,2 @@
 package com.cardash.launcher
-
-// Replaced in v6 by native Google Maps + BezelOverlayManager (kept as empty stub for clean GitHub overwrite).
+// Removed in v7 (Native Split-Screen with Google Maps). Kept as empty stub for clean GitHub overwrite.

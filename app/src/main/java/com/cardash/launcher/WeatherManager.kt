@@ -57,15 +57,15 @@ object WeatherManager {
     }
 
     private fun mapWeatherCode(code: Int, isDay: Boolean): String = when (code) {
-        0 -> if (isDay) "مشمس وصافٍ" else "ليل صافٍ"
-        1, 2 -> "غائم جزئياً"
-        3 -> "غائم كلياً"
-        45, 48 -> "شبورة / ضباب"
-        51, 53, 55 -> "رذاذ خفيف"
-        61, 63, 65 -> "أمطار"
-        71, 73, 75 -> "ثلوج"
-        80, 81, 82 -> "زخات مطر"
-        95, 96, 99 -> "عواصف رعدية"
-        else -> "طقس معتدل"
+        0 -> if (isDay) "Clear & Sunny" else "Clear Night"
+        1, 2 -> "Partly Cloudy"
+        3 -> "Overcast"
+        45, 48 -> "Foggy"
+        51, 53, 55 -> "Light Drizzle"
+        61, 63, 65 -> "Rain"
+        71, 73, 75 -> "Snow"
+        80, 81, 82 -> "Rain Showers"
+        95, 96, 99 -> "Thunderstorm"
+        else -> "Mild Weather"
     }
 }

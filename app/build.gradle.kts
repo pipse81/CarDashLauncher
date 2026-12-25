@@ -11,8 +11,8 @@ android {
         applicationId = "com.cardash.launcher"
         minSdk = 26
         targetSdk = 34
-        versionCode = 7
-        versionName = "6.0.0"
+        versionCode = 8
+        versionName = "7.0.0"
     }
 
     buildTypes {
@@ -52,7 +52,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
-    // Lightweight hardware-accelerated local & USB audio/video playback
+    // Lightweight hardware-accelerated ExoPlayer for Radio Streams + Local/USB Audio & Video
     implementation("androidx.media3:media3-exoplayer:1.4.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
     implementation("androidx.media3:media3-ui:1.4.1")
 }

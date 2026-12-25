@@ -161,7 +161,7 @@ object LocalMediaHelper {
                 val displayCol = cursor.getColumnIndex(displayColName)
                 while (cursor.moveToNext()) {
                     val uri = ContentUris.withAppendedId(contentUri, cursor.getLong(idCol))
-                    val title = cursor.getString(titleCol) ?: if (isVideo) "ملف فيديو" else "ملف صوتي"
+                    val title = cursor.getString(titleCol) ?: if (isVideo) "Video File" else "Audio Track"
                     val displayName = if (displayCol >= 0) cursor.getString(displayCol) ?: title else title
                     list.add(Pair(LocalMediaItem(title, uri, isFromUsb = isUsbVolume), displayName))
                 }
@@ -199,7 +199,7 @@ object LocalMediaHelper {
                 val dataCol = cursor.getColumnIndex(dataColName)
                 while (cursor.moveToNext()) {
                     val uri = ContentUris.withAppendedId(contentUri, cursor.getLong(idCol))
-                    val title = cursor.getString(titleCol) ?: if (isVideo) "ملف فيديو" else "ملف صوتي"
+                    val title = cursor.getString(titleCol) ?: if (isVideo) "Video File" else "Audio Track"
                     val path = if (dataCol >= 0) cursor.getString(dataCol) ?: "" else ""
                     val isUsb = path.isNotEmpty() && !path.startsWith("/storage/emulated")
                     val nameKey = if (path.isNotEmpty()) File(path).name else title

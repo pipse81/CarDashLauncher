@@ -1,22 +1,19 @@
 @echo off
 echo =========================================================
-echo   CarDash Pro v6 - Bezel Frame + Dark Maps + 2GB Optimizer
+echo   CarDash Pro v7 - Native Split-Screen + Dark Maps Setup
 echo =========================================================
 adb devices
 echo.
-echo [1/5] Enabling Freeform Multi-Window Mode...
-adb shell settings put global enable_freeform_support 1
+echo [1/4] Disabling Freeform mode & enabling Native Split-Screen for all apps...
+adb shell settings put global enable_freeform_support 0
 adb shell settings put global force_resizable_activities 1
 adb shell settings put global enable_non_resizable_multi_window 1
 
-echo [2/5] Granting Bezel Overlay & System Dark Mode permissions...
-adb shell appops set com.cardash.launcher SYSTEM_ALERT_WINDOW allow
+echo [2/4] Activating System Dark Mode (makes Google Maps Dark in Night Mode)...
+adb shell cmd uimode night yes
 adb shell pm grant com.cardash.launcher android.permission.WRITE_SECURE_SETTINGS
 
-echo [3/5] Activating System Dark Mode (applies Dark Theme to Google Maps)...
-adb shell cmd uimode night yes
-
-echo [4/5] Disabling system animations & heavy background apps...
+echo [3/4] Disabling animations & heavy background Google bloatware (2GB RAM)...
 adb shell settings put global window_animation_scale 0.0
 adb shell settings put global transition_animation_scale 0.0
 adb shell settings put global animator_duration_scale 0.0
@@ -26,6 +23,6 @@ adb shell pm disable-user --user 0 com.google.android.apps.docs
 adb shell pm disable-user --user 0 com.google.android.apps.photos
 adb shell pm disable-user --user 0 com.google.android.videos
 
-echo [5/5] Rebooting tablet...
+echo [4/4] Rebooting tablet...
 adb reboot
 pause

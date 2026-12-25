@@ -46,7 +46,7 @@ class AppSidebarAdapter(
         holder.binding.ivAppIcon.setImageDrawable(app.icon)
         holder.binding.tvAppName.text = app.label
         holder.binding.tvAppName.setTextColor(
-            Color.parseColor(if (isDayTheme) "#1E293B" else "#94A3B8")
+            Color.parseColor(if (isDayTheme) "#243447" else "#94A3B8")
         )
         holder.binding.root.setOnClickListener { onAppClick(app) }
         holder.binding.root.setOnLongClickListener {
