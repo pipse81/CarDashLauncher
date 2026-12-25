@@ -89,7 +89,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="46"
+            android:layout_weight="56"
             android:orientation="horizontal">
 
             <FrameLayout
@@ -128,7 +128,7 @@
                     android:id="@+id/clockCard"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
-                    android:layout_weight="1.35"
+                    android:layout_weight="1.30"
                     android:background="@drawable/bg_card_dark"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="4dp">
@@ -211,7 +211,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_marginTop="6dp"
-                    android:layout_weight="1.05"
+                    android:layout_weight="1.00"
                     android:background="@drawable/bg_card_dark">
 
                     <com.cardash.launcher.WeatherVisualView
@@ -222,20 +222,20 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Bottom Row: Unified Media Center -->
+        <!-- Bottom Row: Compact Media & Radio Strip (< 25% of full screen in 50/50 split) -->
         <LinearLayout
             android:id="@+id/mediaCardContainer"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="6dp"
-            android:layout_weight="54"
+            android:layout_weight="44"
             android:background="@drawable/bg_card_dark"
             android:orientation="vertical"
-            android:padding="9dp">
+            android:padding="7dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
+                android:layout_height="34dp"
                 android:orientation="horizontal">
 
                 <androidx.appcompat.widget.AppCompatButton
@@ -312,7 +312,7 @@
                 android:id="@+id/mediaDisplayCard"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_marginVertical="7dp"
+                android:layout_marginVertical="5dp"
                 android:layout_weight="1"
                 app:cardBackgroundColor="#0B111E"
                 app:cardCornerRadius="14dp"
@@ -333,15 +333,15 @@
                         app:resize_mode="fit"
                         app:use_controller="false" />
 
-                    <!-- Layer B: Integrated Native Radio Tuner -->
+                    <!-- Layer B: Compact Integrated Radio Strip -->
                     <LinearLayout
                         android:id="@+id/radioTunerContainer"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:orientation="vertical"
-                        android:paddingHorizontal="14dp"
-                        android:paddingVertical="8dp">
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="5dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -351,59 +351,67 @@
 
                             <TextView
                                 android:id="@+id/tvRadioBadge"
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:maxLines="1"
                                 android:text="LIVE FM • READY"
                                 android:textColor="@color/accent_cyan"
-                                android:textSize="11sp"
+                                android:textSize="10sp"
                                 android:textStyle="bold" />
-
-                            <View
-                                android:layout_width="0dp"
-                                android:layout_height="1dp"
-                                android:layout_weight="1" />
 
                             <androidx.appcompat.widget.AppCompatButton
                                 android:id="@+id/btnHwFmRadio"
                                 android:layout_width="wrap_content"
-                                android:layout_height="28dp"
+                                android:layout_height="24dp"
                                 android:background="@drawable/bg_tab_selector"
-                                android:minWidth="68dp"
-                                android:paddingHorizontal="10dp"
+                                android:minWidth="64dp"
+                                android:paddingHorizontal="8dp"
                                 android:text="Offline FM"
                                 android:textAllCaps="false"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="11sp"
+                                android:textSize="10sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
-                        <TextView
-                            android:id="@+id/tvRadioFreq"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFeatureSettings="tnum"
-                            android:text="98.2 FM"
-                            android:textColor="@color/text_primary"
-                            android:textSize="34sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvRadioStationName"
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:gravity="center"
-                            android:maxLines="1"
-                            android:text="Quran Kareem Radio"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
+                            android:layout_marginTop="2dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvRadioFreq"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFeatureSettings="tnum"
+                                android:text="98.2 FM"
+                                android:textColor="@color/text_primary"
+                                android:textSize="24sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvRadioStationName"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="10dp"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:gravity="end"
+                                android:maxLines="1"
+                                android:text="Quran Kareem Radio"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
 
                         <com.cardash.launcher.RadioDialView
                             android:id="@+id/radioDialView"
                             android:layout_width="match_parent"
                             android:layout_height="0dp"
-                            android:layout_marginTop="4dp"
+                            android:layout_marginTop="2dp"
                             android:layout_weight="1" />
                     </LinearLayout>
 
@@ -469,15 +477,15 @@
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="38dp"
                 android:gravity="center"
                 android:orientation="horizontal">
 
                 <ImageButton
                     android:id="@+id/btnPlaylist"
                     android:layout_width="54dp"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="12dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="10dp"
                     android:background="@drawable/bg_tab_selector"
                     android:contentDescription="Stations or Playlist"
                     android:src="@android:drawable/ic_menu_sort_by_size"
@@ -486,7 +494,7 @@
                 <ImageButton
                     android:id="@+id/btnMediaPrev"
                     android:layout_width="64dp"
-                    android:layout_height="40dp"
+                    android:layout_height="36dp"
                     android:background="@drawable/bg_tab_selector"
                     android:contentDescription="Previous"
                     android:src="@android:drawable/ic_media_previous"
@@ -495,8 +503,8 @@
                 <ImageButton
                     android:id="@+id/btnMediaPlayPause"
                     android:layout_width="86dp"
-                    android:layout_height="40dp"
-                    android:layout_marginHorizontal="12dp"
+                    android:layout_height="36dp"
+                    android:layout_marginHorizontal="10dp"
                     android:background="@drawable/bg_tab_selector"
                     android:contentDescription="Play or Pause"
                     android:src="@android:drawable/ic_media_play"
@@ -505,7 +513,7 @@
                 <ImageButton
                     android:id="@+id/btnMediaNext"
                     android:layout_width="64dp"
-                    android:layout_height="40dp"
+                    android:layout_height="36dp"
                     android:background="@drawable/bg_tab_selector"
                     android:contentDescription="Next"
                     android:src="@android:drawable/ic_media_next"

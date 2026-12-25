@@ -1343,7 +1343,7 @@ class MainActivity : AppCompatActivity() {
         )
 
         showThemedListDialog(
-            title = "CarDash Pro v8 — Settings",
+            title = "CarDash Pro v8.1 — Settings",
             items = options
         ) { which ->
             when (which) {

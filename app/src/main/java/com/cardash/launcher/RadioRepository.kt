@@ -113,14 +113,14 @@ object RadioRepository {
 
                     val lower = cleanName.lowercase()
                     val matchingKey = merged.keys.firstOrNull { key ->
-                        (key.contains("quran") && (lower.contains("quran") || lower.contains("قرآن") || lower.contains("98.2"))) ||
-                            (key.contains("nogoum") && lower.contains("nogoum")) ||
-                            (key.contains("nile") && lower.contains("nile fm")) ||
+                        (key.contains("quran") && (lower.contains("quran") || lower.contains("قرآن") || lower.contains("قران") || lower.contains("98.2"))) ||
+                            (key.contains("nogoum") && (lower.contains("nogoum") || lower.contains("نجوم") || lower.contains("100.6"))) ||
+                            (key.contains("nile") && (lower.contains("nile fm") || lower.contains("النيل") || lower.contains("104.2"))) ||
                             (key.contains("9090") && lower.contains("9090")) ||
-                            (key.contains("mega") && lower.contains("mega")) ||
-                            (key.contains("nagham") && lower.contains("nagham")) ||
-                            (key.contains("hits") && lower.contains("hits")) ||
-                            (key.contains("shaabi") && lower.contains("shaabi"))
+                            (key.contains("mega") && (lower.contains("mega") || lower.contains("ميجا") || lower.contains("92.7"))) ||
+                            (key.contains("nagham") && (lower.contains("nagham") || lower.contains("نغم") || lower.contains("105.3"))) ||
+                            (key.contains("hits") && (lower.contains("hits") || lower.contains("هيتس") || lower.contains("88.2"))) ||
+                            (key.contains("shaabi") && (lower.contains("shaabi") || lower.contains("شعبي") || lower.contains("شعبى") || lower.contains("95.0")))
                     }
                     if (matchingKey != null) {
                         val existing = merged[matchingKey]!!
