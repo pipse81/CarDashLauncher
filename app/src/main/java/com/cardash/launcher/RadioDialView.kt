@@ -47,7 +47,7 @@ class RadioDialView @JvmOverloads constructor(
     }
 
     private val needlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#FF5252")
+        color = Color.parseColor("#00E5FF")
         strokeWidth = 4.5f
         strokeCap = Paint.Cap.ROUND
     }
@@ -101,14 +101,14 @@ class RadioDialView @JvmOverloads constructor(
         val centerX = w / 2f
         val baselineY = h * 0.88f
         val maxTickH = h * 0.44f
-        val spanMhz = 3.0f // shows +/- 1.5 MHz around current frequency
+        val spanMhz = 3.0f
 
         val startSteps = ((frequencyMhz - spanMhz / 2f) * 10).toInt()
         val endSteps = ((frequencyMhz + spanMhz / 2f) * 10).toInt()
 
         for (step in startSteps..endSteps) {
             val f = step / 10f
-            val ratio = (f - frequencyMhz) / (spanMhz / 2f) // -1..1
+            val ratio = (f - frequencyMhz) / (spanMhz / 2f)
             val x = centerX + ratio * (w * 0.46f)
             if (x < 8f || x > w - 8f) continue
 
@@ -127,7 +127,6 @@ class RadioDialView @JvmOverloads constructor(
             }
         }
 
-        // Center tuning needle
         needlePaint.alpha = 255
         canvas.drawLine(centerX, baselineY + 2f * density, centerX, baselineY - maxTickH * 1.15f, needlePaint)
     }

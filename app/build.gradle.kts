@@ -11,8 +11,8 @@ android {
         applicationId = "com.cardash.launcher"
         minSdk = 26
         targetSdk = 34
-        versionCode = 8
-        versionName = "7.0.0"
+        versionCode = 9
+        versionName = "8.0.0"
     }
 
     buildTypes {
@@ -55,5 +55,6 @@ dependencies {
     // Lightweight hardware-accelerated ExoPlayer for Radio Streams + Local/USB Audio & Video
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
+    implementation("androidx.media3:media3-datasource:1.4.1")
     implementation("androidx.media3:media3-ui:1.4.1")
 }

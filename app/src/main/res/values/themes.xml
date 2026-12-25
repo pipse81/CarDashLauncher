@@ -7,22 +7,4 @@
         <item name="colorPrimary">@color/accent_cyan</item>
         <item name="colorSurface">@color/card_surface</item>
     </style>
-
-    <style name="Theme.CarDash.Dialog.Dark" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="android:background">#141B2D</item>
-        <item name="colorSurface">#141B2D</item>
-        <item name="colorOnSurface">#F8FAFC</item>
-        <item name="colorPrimary">#00E5FF</item>
-        <item name="android:textColorPrimary">#F8FAFC</item>
-        <item name="android:textColorSecondary">#94A3B8</item>
-    </style>
-
-    <style name="Theme.CarDash.Dialog.Day" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="android:background">#E7EEF5</item>
-        <item name="colorSurface">#E7EEF5</item>
-        <item name="colorOnSurface">#132033</item>
-        <item name="colorPrimary">#0369A1</item>
-        <item name="android:textColorPrimary">#132033</item>
-        <item name="android:textColorSecondary">#475A73</item>
-    </style>
 </resources>

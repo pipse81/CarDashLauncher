@@ -1,19 +1,19 @@
 @echo off
 echo =========================================================
-echo   CarDash Pro v7 - Native Split-Screen + Dark Maps Setup
+echo   CarDash Pro v8 - Split-Screen + Awake + Dark Maps Setup
 echo =========================================================
 adb devices
 echo.
-echo [1/4] Disabling Freeform mode & enabling Native Split-Screen for all apps...
+echo [1/4] Disabling Freeform & enabling Native Split-Screen...
 adb shell settings put global enable_freeform_support 0
 adb shell settings put global force_resizable_activities 1
 adb shell settings put global enable_non_resizable_multi_window 1
 
-echo [2/4] Activating System Dark Mode (makes Google Maps Dark in Night Mode)...
-adb shell cmd uimode night yes
+echo [2/4] Granting System Day/Night Sync permission (for Google Maps)...
 adb shell pm grant com.cardash.launcher android.permission.WRITE_SECURE_SETTINGS
+adb shell cmd uimode night yes
 
-echo [3/4] Disabling animations & heavy background Google bloatware (2GB RAM)...
+echo [3/4] Disabling animations & heavy background apps (2GB RAM)...
 adb shell settings put global window_animation_scale 0.0
 adb shell settings put global transition_animation_scale 0.0
 adb shell settings put global animator_duration_scale 0.0

@@ -11,28 +11,42 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
-import android.view.WindowInsets
-import android.view.WindowInsetsController
+import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.ArrayAdapter
+import android.widget.LinearLayout
+import android.widget.ListView
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.OptIn
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.cardash.launcher.databinding.ActivityMainBinding
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +75,7 @@ class MainActivity : AppCompatActivity() {
     private var installedApps = listOf<AppItem>()
     private var radioStations: List<RadioStation> = RadioRepository.defaultEgyptStations
     private var currentStationIndex = 0
+    private var triedBackupStream = false
 
     private var currentPlaylist = listOf<LocalMediaItem>()
     private var currentTrackIndex = 0
@@ -142,8 +157,7 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        enableImmersiveFullscreen()
+        applyKeepScreenAwakeSetting()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -164,10 +178,10 @@ class MainActivity : AppCompatActivity() {
         requestNeededPermissions()
         updateLayoutForSplitScreen(isInMultiWindowMode)
 
-        // Apply Day/Night theme
+        // Apply Day/Night theme + flush status/nav bar styling
         applySelectedThemeMode(syncSystem = true)
 
-        // Refresh live Egyptian FM streams in background (free Radio-Browser directory)
+        // Refresh live verified Egyptian FM streams in background
         refreshLiveRadioDirectory()
 
         binding.btnSettings.setOnClickListener { showSettingsDialog() }
@@ -182,7 +196,7 @@ class MainActivity : AppCompatActivity() {
         binding.clockCard.setOnClickListener { toggleClockStyle() }
         binding.weatherCard.setOnClickListener { showInteractiveWeatherDialog() }
 
-        // Auto-start Native Split-Screen with Google Maps if Accessibility Service is enabled
+        // Reliable Event-Driven Auto Split-Screen on Startup
         if (prefs.getBoolean("auto_split_on_start", true) && !isInMultiWindowMode && !hasAutoTriggeredSplit) {
             if (CarSplitAccessibilityService.isEnabled()) {
                 hasAutoTriggeredSplit = true
@@ -190,13 +204,15 @@ class MainActivity : AppCompatActivity() {
                     if (!isFinishing && !isDestroyed && !isInMultiWindowMode) {
                         CarSplitAccessibilityService.startSplitWithGoogleMaps { }
                     }
-                }, 600L)
+                }, 500L)
             }
         }
     }
 
     override fun onResume() {
         super.onResume()
+        CarSplitAccessibilityService.onMainActivityVisibilityChanged(visible = true, inSplit = isInMultiWindowMode)
+        applyKeepScreenAwakeSetting()
         updateLayoutForSplitScreen(isInMultiWindowMode)
         updateSplitHintStatus()
         checkUsbAndUpdateBadge(autoLoadIfAttached = false)
@@ -205,50 +221,232 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        // Notify Accessibility Service so the floating '⌂ Dash' button appears when Settings/Apps open
+        CarSplitAccessibilityService.onMainActivityVisibilityChanged(visible = false, inSplit = isInMultiWindowMode)
+    }
+
     override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
         super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        CarSplitAccessibilityService.onMainActivityVisibilityChanged(visible = true, inSplit = isInMultiWindowMode)
         updateLayoutForSplitScreen(isInMultiWindowMode)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        enableImmersiveFullscreen()
+        applySystemBarsAppearance(isCurrentlyDayTheme)
     }
 
     private fun updateLayoutForSplitScreen(inSplitScreen: Boolean) {
-        // When docked beside Google Maps in Native Split-Screen, hide the launch card so
-        // Dashboard + Unified Media + Sidebar fill 100% of the right pane cleanly.
         binding.mapsZoneContainer.visibility = if (inSplitScreen) View.GONE else View.VISIBLE
+        applySystemBarsAppearance(isCurrentlyDayTheme)
     }
 
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) enableImmersiveFullscreen()
-    }
-
-    private fun enableImmersiveFullscreen() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.insetsController?.let {
-                it.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
-                it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
+    private fun applyKeepScreenAwakeSetting() {
+        val keepAwake = prefs.getBoolean("keep_screen_awake", true)
+        if (keepAwake) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = (
-                View.SYSTEM_UI_FLAG_FULLSCREEN
-                    or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                    or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        CarSplitAccessibilityService.setKeepScreenAwake(keepAwake)
+    }
+
+    /**
+     * Keeps system bars aligned cleanly with Google Maps in Split-Screen (no uneven black gaps!)
+     */
+    private fun applySystemBarsAppearance(dayMode: Boolean) {
+        val barColor = ContextCompat.getColor(this, if (dayMode) R.color.bg_day_light else R.color.bg_deep_dark)
+        window.statusBarColor = barColor
+        window.navigationBarColor = barColor
+        val insetsController = WindowInsetsControllerCompat(window, window.decorView)
+        insetsController.isAppearanceLightStatusBars = dayMode
+        insetsController.isAppearanceLightNavigationBars = dayMode
+    }
+
+    // === High-Contrast Custom Dialogs (100% Crisp & Readable in BOTH Day Mode and Night Mode!) ===
+    private fun showThemedListDialog(
+        title: String,
+        items: Array<String>,
+        checkedIndex: Int = -1,
+        neutralLabel: String? = null,
+        onNeutral: (() -> Unit)? = null,
+        onSelect: (Int) -> Unit
+    ) {
+        val d = resources.displayMetrics.density
+        val bgHex = if (isCurrentlyDayTheme) "#E7EEF5" else "#141B2D"
+        val strokeHex = if (isCurrentlyDayTheme) "#B3C2D4" else "#24304A"
+        val titleHex = if (isCurrentlyDayTheme) "#0F172A" else "#FFFFFF"
+        val itemHex = if (isCurrentlyDayTheme) "#132033" else "#F1F5F9"
+        val accentHex = if (isCurrentlyDayTheme) "#0369A1" else "#00E5FF"
+        val dividerHex = if (isCurrentlyDayTheme) "#CBD5E1" else "#24304A"
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val bg = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 18f * d
+                setColor(Color.parseColor(bgHex))
+                setStroke((1.5f * d).toInt(), Color.parseColor(strokeHex))
+            }
+            background = bg
+            setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (12 * d).toInt())
+        }
+
+        val titleView = TextView(this).apply {
+            text = title
+            setTextColor(Color.parseColor(titleHex))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding((4 * d).toInt(), 0, (4 * d).toInt(), (10 * d).toInt())
+        }
+        container.addView(titleView)
+
+        val dialog = AlertDialog.Builder(this).create()
+
+        val listView = ListView(this).apply {
+            divider = ColorDrawable(Color.parseColor(dividerHex))
+            dividerHeight = (1 * d).toInt().coerceAtLeast(1)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
             )
+        }
+
+        val adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, items) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val tv = (convertView as? TextView) ?: TextView(this@MainActivity).apply {
+                    minHeight = (48 * d).toInt()
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                }
+                val isChecked = (position == checkedIndex)
+                tv.text = if (isChecked) "●  ${items[position]}" else items[position]
+                tv.setTextColor(Color.parseColor(if (isChecked) accentHex else itemHex))
+                tv.typeface = if (isChecked) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                return tv
+            }
+        }
+        listView.adapter = adapter
+        listView.setOnItemClickListener { _, _, position, _ ->
+            dialog.dismiss()
+            onSelect(position)
+        }
+        container.addView(listView)
+
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            setPadding(0, (10 * d).toInt(), 0, 0)
+        }
+
+        if (neutralLabel != null && onNeutral != null) {
+            val neutralBtn = createDialogActionButton(neutralLabel, accentHex, d) {
+                dialog.dismiss()
+                onNeutral()
+            }
+            btnRow.addView(neutralBtn)
+        }
+
+        val closeBtn = createDialogActionButton("Close", accentHex, d) {
+            dialog.dismiss()
+        }
+        btnRow.addView(closeBtn)
+        container.addView(btnRow)
+
+        dialog.setView(container)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.show()
+    }
+
+    private fun showThemedMessageDialog(
+        title: String,
+        message: String,
+        positiveLabel: String? = null,
+        onPositive: (() -> Unit)? = null,
+        neutralLabel: String? = null,
+        onNeutral: (() -> Unit)? = null,
+        negativeLabel: String = "Close"
+    ) {
+        val d = resources.displayMetrics.density
+        val bgHex = if (isCurrentlyDayTheme) "#E7EEF5" else "#141B2D"
+        val strokeHex = if (isCurrentlyDayTheme) "#B3C2D4" else "#24304A"
+        val titleHex = if (isCurrentlyDayTheme) "#0F172A" else "#FFFFFF"
+        val bodyHex = if (isCurrentlyDayTheme) "#1E293B" else "#CBD5E1"
+        val accentHex = if (isCurrentlyDayTheme) "#0369A1" else "#00E5FF"
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val bg = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 18f * d
+                setColor(Color.parseColor(bgHex))
+                setStroke((1.5f * d).toInt(), Color.parseColor(strokeHex))
+            }
+            background = bg
+            setPadding((18 * d).toInt(), (16 * d).toInt(), (18 * d).toInt(), (14 * d).toInt())
+        }
+
+        val titleView = TextView(this).apply {
+            text = title
+            setTextColor(Color.parseColor(titleHex))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, 0, 0, (10 * d).toInt())
+        }
+        val bodyView = TextView(this).apply {
+            text = message
+            setTextColor(Color.parseColor(bodyHex))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+            setLineSpacing(4f * d, 1f)
+            setPadding(0, 0, 0, (14 * d).toInt())
+        }
+        container.addView(titleView)
+        container.addView(bodyView)
+
+        val dialog = AlertDialog.Builder(this).create()
+
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+        }
+        if (neutralLabel != null && onNeutral != null) {
+            btnRow.addView(createDialogActionButton(neutralLabel, bodyHex, d) {
+                dialog.dismiss()
+                onNeutral()
+            })
+        }
+        btnRow.addView(createDialogActionButton(negativeLabel, bodyHex, d) {
+            dialog.dismiss()
+        })
+        if (positiveLabel != null && onPositive != null) {
+            btnRow.addView(createDialogActionButton(positiveLabel, accentHex, d) {
+                dialog.dismiss()
+                onPositive()
+            })
+        }
+        container.addView(btnRow)
+
+        dialog.setView(container)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.show()
+    }
+
+    private fun createDialogActionButton(label: String, colorHex: String, d: Float, onClick: () -> Unit): TextView {
+        return TextView(this).apply {
+            text = label
+            setTextColor(Color.parseColor(colorHex))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+            setOnClickListener { onClick() }
         }
     }
 
-    // === Styled Dialog Builder (Matches Day & Night Theme — Never Brown/Broken) ===
-    private fun themedDialog(): AlertDialog.Builder {
-        val styleRes = if (isCurrentlyDayTheme) R.style.Theme_CarDash_Dialog_Day else R.style.Theme_CarDash_Dialog_Dark
-        return AlertDialog.Builder(this, styleRes)
-    }
-
-    // === 1. Native Split-Screen Launcher with Google Maps ===
+    // === 1. Native Split-Screen with Google Maps ===
     private fun setupMapsButtons() {
         binding.btnLaunchMapsSplit.setOnClickListener { triggerSplitScreenWithGoogleMaps() }
         binding.btnLaunchMapsFull.setOnClickListener { launchAppInCurrentPane(MAPS_PKG) }
@@ -257,9 +455,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateSplitHintStatus() {
         if (CarSplitAccessibilityService.isEnabled()) {
-            binding.tvSplitHint.text = "1-Tap Auto Split-Screen is Ready ✓\nTap below to lock Google Maps on the left with zero title bars."
+            binding.tvSplitHint.text = "Auto Split-Screen + Keep Awake + Quick Return ('⌂ Dash') are Active ✓"
         } else {
-            binding.tvSplitHint.text = "Native Split-Screen keeps Google Maps permanently visible on the left.\nTap below to enable 1-Tap Split-Screen or start manually."
+            binding.tvSplitHint.text = "Enable 'CarDash Auto Split-Screen' in Accessibility once for automatic split-screen, always-on screen, and the Return-to-Dash button."
         }
     }
 
@@ -274,35 +472,35 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (CarSplitAccessibilityService.isEnabled()) {
+            Toast.makeText(this, "Launching Google Maps + CarDash Split-Screen...", Toast.LENGTH_SHORT).show()
             CarSplitAccessibilityService.startSplitWithGoogleMaps { success ->
                 if (!success) {
                     Toast.makeText(this, "Could not auto-split. Use Recents -> Split Screen.", Toast.LENGTH_LONG).show()
                 }
             }
         } else {
-            themedDialog()
-                .setTitle("Start Native Split-Screen")
-                .setMessage(
-                    "Native Split-Screen locks Google Maps on the left permanently (zero grey bars, never disappears).\n\n" +
-                        "Option 1 (Recommended): Enable 'CarDash Auto Split-Screen' in Accessibility once for 1-Tap & automatic startup.\n\n" +
-                        "Option 2 (Manual): Open Google Maps → tap Recents (Square) → tap Maps icon → Split screen → select CarDash Pro."
-                )
-                .setPositiveButton("Enable 1-Tap Auto Split") { _, _ ->
+            showThemedMessageDialog(
+                title = "Enable Auto Split-Screen & Quick Return",
+                message = "Turn on 'CarDash Auto Split-Screen' in Android Accessibility once to get:\n\n" +
+                    "1. Automatic Split-Screen with Google Maps on startup.\n" +
+                    "2. Screen stays awake permanently while driving.\n" +
+                    "3. Floating '⌂ Dash' button to return instantly from Settings or any app.",
+                positiveLabel = "Open Accessibility",
+                onPositive = {
                     try {
                         startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                     } catch (_: Exception) {
                         startActivity(Intent(Settings.ACTION_SETTINGS))
                     }
-                }
-                .setNeutralButton("Open Google Maps") { _, _ ->
-                    launchAppInCurrentPane(MAPS_PKG)
-                }
-                .setNegativeButton("Cancel", null)
-                .show()
+                },
+                neutralLabel = "Open Maps",
+                onNeutral = { launchAppInCurrentPane(MAPS_PKG) },
+                negativeLabel = "Cancel"
+            )
         }
     }
 
-    // === 2. Eye-Friendly Matte Day Mode & Obsidian Night Mode ===
+    // === 2. Day / Night Theme ===
     private fun toggleDayNightQuick() {
         val nextMode = if (isCurrentlyDayTheme) THEME_NIGHT else THEME_DAY
         prefs.edit().putInt("theme_mode", nextMode).apply()
@@ -331,6 +529,7 @@ class MainActivity : AppCompatActivity() {
         val mode = prefs.getInt("theme_mode", THEME_NIGHT)
         val dayMode = shouldUseDayTheme(mode)
         isCurrentlyDayTheme = dayMode
+        CarSplitAccessibilityService.setDayTheme(dayMode)
 
         val bgResColor = if (dayMode) R.color.bg_day_light else R.color.bg_deep_dark
         val cardBgRes = if (dayMode) R.drawable.bg_card_light else R.drawable.bg_card_dark
@@ -345,10 +544,8 @@ class MainActivity : AppCompatActivity() {
 
         val rootColor = ContextCompat.getColor(this, bgResColor)
         binding.rootContainer.setBackgroundColor(rootColor)
-        window.statusBarColor = rootColor
-        window.navigationBarColor = rootColor
+        applySystemBarsAppearance(dayMode)
 
-        // Cards
         binding.mapsZoneContainer.setBackgroundResource(cardBgRes)
         binding.speedCard.setBackgroundResource(cardBgRes)
         binding.clockCard.setBackgroundResource(cardBgRes)
@@ -357,7 +554,6 @@ class MainActivity : AppCompatActivity() {
         binding.sidebarContainer.setBackgroundResource(cardBgRes)
         binding.sidebarDivider.setBackgroundColor(strokeColor)
 
-        // Maps launch card
         ImageViewCompat.setImageTintList(binding.ivMapsIcon, ColorStateList.valueOf(accentMain))
         binding.tvMapsTitle.setTextColor(primaryText)
         binding.tvSplitHint.setBackgroundResource(tabBgRes)
@@ -367,7 +563,6 @@ class MainActivity : AppCompatActivity() {
         binding.btnLaunchMapsFull.setBackgroundResource(if (dayMode) R.drawable.bg_tab_selector_light else R.drawable.bg_button_secondary)
         binding.btnLaunchMapsFull.setTextColor(primaryText)
 
-        // Sidebar buttons
         binding.btnSettings.setBackgroundResource(tabBgRes)
         ImageViewCompat.setImageTintList(binding.btnSettings, ColorStateList.valueOf(accentMain))
 
@@ -382,7 +577,6 @@ class MainActivity : AppCompatActivity() {
         binding.btnQuickMaps.setBackgroundResource(tabBgRes)
         ImageViewCompat.setImageTintList(binding.btnQuickMaps, ColorStateList.valueOf(accentGreen))
 
-        // Clock, Speedometer, Weather, Sidebar Apps
         binding.digitalClock.setTextColor(primaryText)
         if (dayMode) {
             binding.digitalClock.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
@@ -399,7 +593,6 @@ class MainActivity : AppCompatActivity() {
         binding.radioDialView.setDayTheme(dayMode)
         appAdapter.setDayTheme(dayMode)
 
-        // Unified Media Center Tabs (100% consistent in Day and Night!)
         listOf(binding.btnTabRadio, binding.btnTabMusic, binding.btnTabVideo, binding.btnTabYoutube).forEach { btn ->
             btn.setBackgroundResource(tabBgRes)
             btn.setTextColor(primaryText)
@@ -407,28 +600,23 @@ class MainActivity : AppCompatActivity() {
         binding.btnUsbFilter.setBackgroundResource(usbBgRes)
         updateUsbButtonVisual()
 
-        // Inner Media Surface (Matte Alabaster in Day Mode — Zero Black Box!)
         val innerSurfaceColor = Color.parseColor(if (dayMode) "#DCE5F0" else "#0B111E")
         binding.mediaDisplayCard.setCardBackgroundColor(innerSurfaceColor)
         binding.mediaDisplayCard.strokeColor = strokeColor
 
-        // Native Radio Tuner Colors
         binding.tvRadioBadge.setTextColor(accentMain)
         binding.tvRadioFreq.setTextColor(primaryText)
         binding.tvRadioStationName.setTextColor(secondaryText)
         binding.btnHwFmRadio.setBackgroundResource(tabBgRes)
         binding.btnHwFmRadio.setTextColor(secondaryText)
 
-        // Native Music Display Colors
         binding.tvMusicSourceBadge.setTextColor(accentMain)
         binding.tvMusicTitleBig.setTextColor(primaryText)
         binding.tvMusicCounter.setTextColor(secondaryText)
 
-        // Video overlay bar
         binding.tvNowPlaying.setBackgroundColor(Color.parseColor(if (dayMode) "#DDE7EEF5" else "#B8090D16"))
         binding.tvNowPlaying.setTextColor(primaryText)
 
-        // Control buttons
         listOf(binding.btnPlaylist, binding.btnMediaPrev, binding.btnMediaPlayPause, binding.btnMediaNext).forEach { btn ->
             btn.setBackgroundResource(tabBgRes)
         }
@@ -462,41 +650,67 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // === 3. Unified Media Center (Integrated Radio + Music + Video + YouTube + USB) ===
+    // === 3. Unified Media Center (Fixed Cross-Protocol Redirect ExoPlayer for Live FM!) ===
+    @OptIn(UnstableApi::class)
     private fun setupMediaCenter() {
-        exoPlayer = ExoPlayer.Builder(this).build().also { player ->
-            binding.mediaPlayerView.player = player
-            player.addListener(object : Player.Listener {
-                override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    val icon = if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
-                    binding.btnMediaPlayPause.setImageResource(icon)
-                    binding.radioDialView.setPlaying(isPlaying && activeMediaMode == MEDIA_MODE_RADIO)
-                }
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(10_000)
+            .setReadTimeoutMs(10_000)
+            .setUserAgent("Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36")
 
-                override fun onPlaybackStateChanged(playbackState: Int) {
-                    if (playbackState == Player.STATE_ENDED &&
-                        (activeMediaMode == MEDIA_MODE_MUSIC || activeMediaMode == MEDIA_MODE_VIDEO) &&
-                        currentPlaylist.isNotEmpty()
-                    ) {
-                        currentTrackIndex = (currentTrackIndex + 1) % currentPlaylist.size
-                        playCurrentLocalTrack()
+        val dataSourceFactory = DefaultDataSource.Factory(this, httpFactory)
+
+        exoPlayer = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+            .build()
+            .also { player ->
+                binding.mediaPlayerView.player = player
+                player.addListener(object : Player.Listener {
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        val icon = if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
+                        binding.btnMediaPlayPause.setImageResource(icon)
+                        binding.radioDialView.setPlaying(isPlaying && activeMediaMode == MEDIA_MODE_RADIO)
+                        if (isPlaying && activeMediaMode == MEDIA_MODE_RADIO) {
+                            val station = radioStations.getOrNull(currentStationIndex)
+                            binding.tvRadioBadge.text = "LIVE FM • ${station?.subtitle ?: "ON AIR"}"
+                        }
                     }
-                }
 
-                override fun onPlayerError(error: PlaybackException) {
-                    if (activeMediaMode == MEDIA_MODE_RADIO) {
-                        binding.tvRadioBadge.text = "STREAM OFFLINE"
-                        Toast.makeText(
-                            this@MainActivity,
-                            "Stream unavailable — try Next station or Offline FM",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (activeMediaMode == MEDIA_MODE_RADIO && playbackState == Player.STATE_BUFFERING) {
+                            binding.tvRadioBadge.text = "CONNECTING..."
+                        }
+                        if (playbackState == Player.STATE_ENDED &&
+                            (activeMediaMode == MEDIA_MODE_MUSIC || activeMediaMode == MEDIA_MODE_VIDEO) &&
+                            currentPlaylist.isNotEmpty()
+                        ) {
+                            currentTrackIndex = (currentTrackIndex + 1) % currentPlaylist.size
+                            playCurrentLocalTrack()
+                        }
                     }
-                }
-            })
-        }
 
-        // Start cleanly in Native Radio tab
+                    override fun onPlayerError(error: PlaybackException) {
+                        if (activeMediaMode == MEDIA_MODE_RADIO) {
+                            val station = radioStations.getOrNull(currentStationIndex)
+                            // Auto-try backup stream URL before showing offline!
+                            if (!triedBackupStream && station != null && station.backupUrl.isNotBlank()) {
+                                triedBackupStream = true
+                                binding.tvRadioBadge.text = "TRYING BACKUP STREAM..."
+                                exoPlayer?.apply {
+                                    stop()
+                                    setMediaItem(MediaItem.fromUri(station.backupUrl))
+                                    prepare()
+                                    play()
+                                }
+                            } else {
+                                binding.tvRadioBadge.text = "STREAM UNAVAILABLE — TAP NEXT"
+                            }
+                        }
+                    }
+                })
+            }
+
         switchMediaSurface(MEDIA_MODE_RADIO)
         displayCurrentRadioStation(autoPlay = false)
 
@@ -520,7 +734,6 @@ class MainActivity : AppCompatActivity() {
             openYoutubeInRightPane()
         }
 
-        // Discreet Offline Hardware FM button (for when there is zero internet)
         binding.btnHwFmRadio.setOnClickListener {
             exoPlayer?.pause()
             openBuiltInHardwareFm()
@@ -539,15 +752,16 @@ class MainActivity : AppCompatActivity() {
                     loadAndPlayLocalMedia(isVideo = (activeMediaMode == MEDIA_MODE_VIDEO))
                 }
             } else {
-                themedDialog()
-                    .setTitle("No USB Drive Detected")
-                    .setMessage(
-                        "Connect a USB drive via OTG to automatically load your Music & Video files.\n\n" +
-                            "If your USB drive is connected but restricted by Android, tap 'Select USB Folder' to grant direct access."
-                    )
-                    .setPositiveButton("Select USB Folder") { _, _ -> usbFolderPicker.launch(null) }
-                    .setNegativeButton("Rescan") { _, _ -> checkUsbAndUpdateBadge(autoLoadIfAttached = true) }
-                    .show()
+                showThemedMessageDialog(
+                    title = "No USB Drive Detected",
+                    message = "Connect a USB drive via OTG to automatically load your Music & Video files.\n\n" +
+                        "If your USB drive is connected but restricted by Android, tap 'Select USB Folder' to grant direct access.",
+                    positiveLabel = "Select USB Folder",
+                    onPositive = { usbFolderPicker.launch(null) },
+                    neutralLabel = "Rescan",
+                    onNeutral = { checkUsbAndUpdateBadge(autoLoadIfAttached = true) },
+                    negativeLabel = "Close"
+                )
             }
         }
 
@@ -557,7 +771,7 @@ class MainActivity : AppCompatActivity() {
                     val p = exoPlayer ?: return@setOnClickListener
                     if (p.isPlaying) {
                         p.pause()
-                    } else if (p.currentMediaItem != null) {
+                    } else if (p.currentMediaItem != null && p.playbackState != Player.STATE_IDLE) {
                         p.play()
                     } else {
                         displayCurrentRadioStation(autoPlay = true)
@@ -648,8 +862,9 @@ class MainActivity : AppCompatActivity() {
     private fun displayCurrentRadioStation(autoPlay: Boolean) {
         val station = radioStations.getOrNull(currentStationIndex) ?: return
         prefs.edit().putInt("last_radio_index", currentStationIndex).apply()
+        triedBackupStream = false
 
-        binding.tvRadioBadge.text = if (autoPlay) "LIVE FM • TUNING" else "LIVE FM • READY"
+        binding.tvRadioBadge.text = if (autoPlay) "CONNECTING..." else "LIVE FM • READY"
         binding.tvRadioFreq.text = String.format("%.1f FM", station.frequencyMhz)
         binding.tvRadioStationName.text = station.name
         binding.radioDialView.setFrequency(station.frequencyMhz)
@@ -661,7 +876,6 @@ class MainActivity : AppCompatActivity() {
                 prepare()
                 play()
             }
-            binding.tvRadioBadge.text = "LIVE FM • ${station.subtitle}"
         }
     }
 
@@ -670,20 +884,20 @@ class MainActivity : AppCompatActivity() {
             String.format("%.1f FM  •  %s", it.frequencyMhz, it.name)
         }.toTypedArray()
 
-        themedDialog()
-            .setTitle("FM Radio Stations")
-            .setSingleChoiceItems(items, currentStationIndex) { dialog, index ->
-                currentStationIndex = index
-                switchMediaSurface(MEDIA_MODE_RADIO)
-                displayCurrentRadioStation(autoPlay = true)
-                dialog.dismiss()
-            }
-            .setNeutralButton("Offline HW FM") { _, _ ->
+        showThemedListDialog(
+            title = "FM Radio Stations",
+            items = items,
+            checkedIndex = currentStationIndex,
+            neutralLabel = "Offline HW FM",
+            onNeutral = {
                 exoPlayer?.pause()
                 openBuiltInHardwareFm()
             }
-            .setNegativeButton("Close", null)
-            .show()
+        ) { index ->
+            currentStationIndex = index
+            switchMediaSurface(MEDIA_MODE_RADIO)
+            displayCurrentRadioStation(autoPlay = true)
+        }
     }
 
     private fun openBuiltInHardwareFm() {
@@ -802,15 +1016,14 @@ class MainActivity : AppCompatActivity() {
             prefix + item.title
         }.toTypedArray()
 
-        themedDialog()
-            .setTitle("Playlist (USB & Internal)")
-            .setSingleChoiceItems(titles, currentTrackIndex) { dialog, index ->
-                currentTrackIndex = index
-                playCurrentLocalTrack()
-                dialog.dismiss()
-            }
-            .setNegativeButton("Close", null)
-            .show()
+        showThemedListDialog(
+            title = "Playlist (USB & Internal)",
+            items = titles,
+            checkedIndex = currentTrackIndex
+        ) { index ->
+            currentTrackIndex = index
+            playCurrentLocalTrack()
+        }
     }
 
     // === 4. USB Automatic Detection ===
@@ -900,7 +1113,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // === 5. App Sidebar (Opens apps cleanly inside the RIGHT pane without ever hiding Google Maps on the left!) ===
+    // === 5. App Sidebar ===
     private fun setupSidebar() {
         appAdapter = AppSidebarAdapter(
             onAppClick = { app ->
@@ -927,8 +1140,6 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "App not installed on this tablet", Toast.LENGTH_SHORT).show()
             return
         }
-        // In Native Split-Screen, launching without FLAG_ACTIVITY_LAUNCH_ADJACENT opens the app
-        // strictly inside the RIGHT pane, keeping Google Maps 100% visible on the LEFT!
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
         if (!isInMultiWindowMode) {
@@ -938,7 +1149,7 @@ class MainActivity : AppCompatActivity() {
                     "setLaunchWindowingMode",
                     Int::class.javaPrimitiveType
                 )
-                method.invoke(options, 1) // Clean fullscreen (never old Freeform grey window)
+                method.invoke(options, 1)
             } catch (_: Exception) {
             }
             val bundle = options.toBundle()
@@ -1028,12 +1239,13 @@ class MainActivity : AppCompatActivity() {
             "Waiting for GPS & internet to load live weather."
         }
 
-        themedDialog()
-            .setTitle("Live Weather")
-            .setMessage(message)
-            .setPositiveButton("Refresh Now") { _, _ -> forceWeatherRefresh() }
-            .setNegativeButton("Close", null)
-            .show()
+        showThemedMessageDialog(
+            title = "Live Weather",
+            message = message,
+            positiveLabel = "Refresh Now",
+            onPositive = { forceWeatherRefresh() },
+            negativeLabel = "Close"
+        )
     }
 
     private fun forceWeatherRefresh() {
@@ -1097,7 +1309,7 @@ class MainActivity : AppCompatActivity() {
         setupClockFromSettings()
     }
 
-    // === 8. English Settings Menu ===
+    // === 8. High-Contrast English Settings Menu ===
     private fun showSettingsDialog() {
         val themeMode = prefs.getInt("theme_mode", THEME_NIGHT)
         val themeLabel = when (themeMode) {
@@ -1105,6 +1317,7 @@ class MainActivity : AppCompatActivity() {
             THEME_AUTO -> "Auto (Time-Based)"
             else -> "Night (Dark)"
         }
+        val keepAwake = prefs.getBoolean("keep_screen_awake", true)
         val autoSplit = prefs.getBoolean("auto_split_on_start", true)
         val autoBrightness = prefs.getBoolean("auto_brightness_theme", false)
         val isAnalog = prefs.getBoolean("clock_analog", false)
@@ -1113,70 +1326,83 @@ class MainActivity : AppCompatActivity() {
 
         val options = arrayOf(
             "Theme Mode: $themeLabel",
+            if (keepAwake) "Keep Screen Always Awake: ON" else "Keep Screen Always Awake: OFF",
             "Start Split-Screen with Google Maps",
             if (autoSplit) "Auto Split-Screen on Startup: ON" else "Auto Split-Screen on Startup: OFF",
-            "1-Tap Split-Screen Accessibility Settings",
-            "System Display Settings (Toggle Device Dark Theme for Maps)",
-            if (autoBrightness) "Auto Screen Brightness with Theme: ON" else "Auto Screen Brightness with Theme: OFF",
+            "Accessibility Settings (Auto Split & '⌂ Dash' Button)",
+            "Google Maps Dark/Day Mode Setup Guide",
+            "System Display Settings",
+            if (autoBrightness) "Auto Brightness with Theme: ON" else "Auto Brightness with Theme: OFF",
             if (isAnalog) "Clock Style: Switch to Digital" else "Clock Style: Switch to Analog",
             if (is24h) "Time Format: Switch to 12-Hour (AM/PM)" else "Time Format: Switch to 24-Hour",
             if (autoPlayUsb) "USB Auto-Play on Connect: ON" else "USB Auto-Play on Connect: OFF",
             "Link USB Drive Folder Manually",
             "Refresh Live FM Radio Stations",
             "Select Offline Hardware FM App",
-            "Select YouTube App",
-            "Developer Options (Disable Freeform Windows)"
+            "Select YouTube App"
         )
 
-        themedDialog()
-            .setTitle("CarDash Pro v7 — Settings")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> showThemeModeDialog()
-                    1 -> triggerSplitScreenWithGoogleMaps()
-                    2 -> {
-                        prefs.edit().putBoolean("auto_split_on_start", !autoSplit).apply()
-                        Toast.makeText(this, "Updated Auto Split-Screen setting", Toast.LENGTH_SHORT).show()
-                    }
-                    3 -> {
-                        try {
-                            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                        } catch (_: Exception) {
-                            startActivity(Intent(Settings.ACTION_SETTINGS))
-                        }
-                    }
-                    4 -> startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS))
-                    5 -> {
-                        prefs.edit().putBoolean("auto_brightness_theme", !autoBrightness).apply()
-                        applySelectedThemeMode(syncSystem = false)
-                    }
-                    6 -> toggleClockStyle()
-                    7 -> {
-                        prefs.edit().putBoolean("clock_24h", !is24h).apply()
-                        setupClockFromSettings()
-                    }
-                    8 -> {
-                        prefs.edit().putBoolean("auto_play_usb", !autoPlayUsb).apply()
-                        Toast.makeText(this, "Updated USB Auto-Play setting", Toast.LENGTH_SHORT).show()
-                    }
-                    9 -> usbFolderPicker.launch(null)
-                    10 -> {
-                        Toast.makeText(this, "Refreshing Egypt FM stations...", Toast.LENGTH_SHORT).show()
-                        refreshLiveRadioDirectory()
-                    }
-                    11 -> showAppPickerDialog("Select Offline Hardware FM App", "fm_radio_package")
-                    12 -> showAppPickerDialog("Select YouTube App", "youtube_package")
-                    13 -> {
-                        try {
-                            startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
-                        } catch (_: Exception) {
-                            startActivity(Intent(Settings.ACTION_SETTINGS))
-                        }
+        showThemedListDialog(
+            title = "CarDash Pro v8 — Settings",
+            items = options
+        ) { which ->
+            when (which) {
+                0 -> showThemeModeDialog()
+                1 -> {
+                    prefs.edit().putBoolean("keep_screen_awake", !keepAwake).apply()
+                    applyKeepScreenAwakeSetting()
+                    Toast.makeText(this, if (!keepAwake) "Screen will stay awake" else "Default screen timeout restored", Toast.LENGTH_SHORT).show()
+                }
+                2 -> triggerSplitScreenWithGoogleMaps()
+                3 -> {
+                    prefs.edit().putBoolean("auto_split_on_start", !autoSplit).apply()
+                    Toast.makeText(this, "Updated Auto Split-Screen setting", Toast.LENGTH_SHORT).show()
+                }
+                4 -> {
+                    try {
+                        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    } catch (_: Exception) {
+                        startActivity(Intent(Settings.ACTION_SETTINGS))
                     }
                 }
+                5 -> showMapsDarkGuideDialog()
+                6 -> startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS))
+                7 -> {
+                    prefs.edit().putBoolean("auto_brightness_theme", !autoBrightness).apply()
+                    applySelectedThemeMode(syncSystem = false)
+                }
+                8 -> toggleClockStyle()
+                9 -> {
+                    prefs.edit().putBoolean("clock_24h", !is24h).apply()
+                    setupClockFromSettings()
+                }
+                10 -> {
+                    prefs.edit().putBoolean("auto_play_usb", !autoPlayUsb).apply()
+                    Toast.makeText(this, "Updated USB Auto-Play setting", Toast.LENGTH_SHORT).show()
+                }
+                11 -> usbFolderPicker.launch(null)
+                12 -> {
+                    Toast.makeText(this, "Refreshing Egypt FM stations...", Toast.LENGTH_SHORT).show()
+                    refreshLiveRadioDirectory()
+                }
+                13 -> showAppPickerDialog("Select Offline Hardware FM App", "fm_radio_package")
+                14 -> showAppPickerDialog("Select YouTube App", "youtube_package")
             }
-            .setNegativeButton("Close", null)
-            .show()
+        }
+    }
+
+    private fun showMapsDarkGuideDialog() {
+        showThemedMessageDialog(
+            title = "Sync Google Maps Dark/Day Theme",
+            message = "Google Maps ignores Dark Mode if its own internal theme is locked to Light.\n\n" +
+                "1. Inside Google Maps, tap your Profile photo (top right).\n" +
+                "2. Tap Settings → Theme → select 'Same as device theme'.\n" +
+                "3. Tap Settings → Navigation settings → Color scheme → select 'Automatic'.\n\n" +
+                "Once set, Google Maps will follow your tablet's Dark/Light mode automatically.",
+            positiveLabel = "Open Display Settings",
+            onPositive = { startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) },
+            negativeLabel = "Got It"
+        )
     }
 
     private fun showThemeModeDialog() {
@@ -1186,29 +1412,27 @@ class MainActivity : AppCompatActivity() {
             "Auto (Daylight morning, Dark evening)"
         )
         val current = prefs.getInt("theme_mode", THEME_NIGHT)
-        themedDialog()
-            .setTitle("Select Theme Mode")
-            .setSingleChoiceItems(items, current) { dialog, which ->
-                prefs.edit().putInt("theme_mode", which).apply()
-                applySelectedThemeMode(syncSystem = true)
-                dialog.dismiss()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
+        showThemedListDialog(
+            title = "Select Theme Mode",
+            items = items,
+            checkedIndex = current
+        ) { which ->
+            prefs.edit().putInt("theme_mode", which).apply()
+            applySelectedThemeMode(syncSystem = true)
+        }
     }
 
     private fun showAppPickerDialog(title: String, prefKey: String) {
         if (installedApps.isEmpty()) return
         val names = installedApps.map { it.label }.toTypedArray()
-        themedDialog()
-            .setTitle(title)
-            .setItems(names) { _, index ->
-                val chosen = installedApps[index]
-                prefs.edit().putString(prefKey, chosen.packageName).apply()
-                Toast.makeText(this, "Saved: ${chosen.label}", Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
+        showThemedListDialog(
+            title = title,
+            items = names
+        ) { index ->
+            val chosen = installedApps[index]
+            prefs.edit().putString(prefKey, chosen.packageName).apply()
+            Toast.makeText(this, "Saved: ${chosen.label}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun requestNeededPermissions() {
@@ -1235,6 +1459,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        CarSplitAccessibilityService.onMainActivityVisibilityChanged(visible = false, inSplit = false)
         mainHandler.removeCallbacksAndMessages(null)
         try {
             unregisterReceiver(mediaMountReceiver)

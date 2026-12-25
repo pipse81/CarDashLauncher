@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
@@ -37,7 +38,6 @@
         android:theme="@style/Theme.CarDash"
         android:usesCleartextTraffic="true">
 
-        <!-- Standard resizable Activity so Android Native Split-Screen ALWAYS works smoothly -->
         <activity
             android:name=".MainActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden|uiMode"
@@ -51,7 +51,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Optional 1-Tap Split-Screen Helper Service -->
+        <!-- Auto Split-Screen + Keep Screen Awake + Floating 'Back to Dash' Button -->
         <service
             android:name=".CarSplitAccessibilityService"
             android:exported="false"

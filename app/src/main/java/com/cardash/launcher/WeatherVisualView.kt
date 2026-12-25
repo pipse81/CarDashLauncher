@@ -134,7 +134,7 @@ class WeatherVisualView @JvmOverloads constructor(
         cachedWidth = w
         cachedHeight = h
         cardRect.set(1f, 1f, w - 1f, h - 1f)
-        val radius = 18f * resources.displayMetrics.density
+        val radius = 16f * resources.displayMetrics.density
         clipPath.reset()
         clipPath.addRoundRect(cardRect, radius, radius, Path.Direction.CW)
         gradientDirty = true
