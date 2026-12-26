@@ -1,0 +1,4475 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CarDash Ultra" />
+  <meta name="theme-color" content="#060912" id="metaThemeColor" />
+  <link id="faviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23090E1A'/%3E%3Cpath d='M30 88 A42 42 0 1 1 98 88' fill='none' stroke='%2300E5FF' stroke-width='10' stroke-linecap='round'/%3E%3Cpath d='M64 68 L90 42' stroke='%23FFB300' stroke-width='8' stroke-linecap='round'/%3E%3Ccircle cx='64' cy='68' r='9' fill='%23F8FAFC'/%3E%3C/svg%3E" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="" />
+  <title>CarDash Ultra v5 — Cockpit & Trip DB</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Rounded", "Helvetica Neue", sans-serif;
+      --radius-lg: clamp(14px, 2vmin, 22px);
+      --radius-md: clamp(10px, 1.4vmin, 15px);
+      --radius-sm: clamp(8px, 1vmin, 11px);
+      --gap: clamp(6px, 1.1vmin, 11px);
+      --transition-theme: background-color 0.28s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    /* === NIGHT MODE: Obsidian Liquid Glass === */
+    html[data-theme="dark"] {
+      --bg-canvas: #060912;
+      --bg-glow-1: rgba(0, 194, 255, 0.085);
+      --bg-glow-2: rgba(59, 130, 246, 0.065);
+      --card-bg: rgba(19, 26, 44, 0.84);
+      --card-bg-inner: rgba(10, 15, 27, 0.82);
+      --card-border: rgba(255, 255, 255, 0.095);
+      --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      --card-shadow: 0 10px 28px rgba(0, 0, 0, 0.40);
+      --pill-bg: rgba(255, 255, 255, 0.068);
+      --pill-active-bg: rgba(0, 229, 255, 0.16);
+      --pill-border: rgba(255, 255, 255, 0.095);
+      --text-primary: #F8FAFC;
+      --text-secondary: #A8B8CE;
+      --text-muted: #7688A1;
+      --accent: #00E5FF;
+      --accent-soft: rgba(0, 229, 255, 0.16);
+      --accent-green: #10B981;
+      --accent-amber: #FFB300;
+      --accent-red: #EF4444;
+      --accent-dest: #A78BFA;
+      --accent-dest-soft: rgba(167, 139, 250, 0.16);
+      --divider: rgba(255, 255, 255, 0.085);
+      --modal-bg: #111827;
+      --gauge-track: #1E293B;
+      --clock-glow: 0 0 18px rgba(0, 229, 255, 0.20);
+      --table-zebra: rgba(255, 255, 255, 0.03);
+    }
+
+    /* === DAY MODE: Eye-Friendly Matte Titanium Daylight === */
+    html[data-theme="light"] {
+      --bg-canvas: #D4DEE9;
+      --bg-glow-1: rgba(2, 132, 199, 0.065);
+      --bg-glow-2: rgba(14, 165, 233, 0.05);
+      --card-bg: rgba(235, 241, 248, 0.92);
+      --card-bg-inner: rgba(217, 227, 239, 0.90);
+      --card-border: rgba(15, 23, 42, 0.11);
+      --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.78);
+      --card-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+      --pill-bg: rgba(15, 23, 42, 0.06);
+      --pill-active-bg: rgba(2, 132, 199, 0.16);
+      --pill-border: rgba(15, 23, 42, 0.10);
+      --text-primary: #0F172A;
+      --text-secondary: #3B4C63;
+      --text-muted: #586B84;
+      --accent: #0284C7;
+      --accent-soft: rgba(2, 132, 199, 0.14);
+      --accent-green: #15803D;
+      --accent-amber: #B45309;
+      --accent-red: #DC2626;
+      --accent-dest: #6D28D9;
+      --accent-dest-soft: rgba(109, 40, 217, 0.13);
+      --divider: rgba(15, 23, 42, 0.10);
+      --modal-bg: #E5ECF4;
+      --gauge-track: #BFCEE0;
+      --clock-glow: none;
+      --table-zebra: rgba(15, 23, 42, 0.035);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      transition: var(--transition-theme);
+    }
+
+    body {
+      background-image:
+        radial-gradient(circle at 12% 10%, var(--bg-glow-1), transparent 46%),
+        radial-gradient(circle at 88% 92%, var(--bg-glow-2), transparent 50%);
+      padding:
+        max(7px, env(safe-area-inset-top))
+        max(7px, env(safe-area-inset-right))
+        max(7px, env(safe-area-inset-bottom))
+        max(7px, env(safe-area-inset-left));
+    }
+
+    .app-shell {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap);
+      min-height: 0;
+      container-type: size;
+      container-name: shell;
+    }
+
+    .glass-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--card-highlight), var(--card-shadow);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      backdrop-filter: blur(22px) saturate(160%);
+      transition: var(--transition-theme);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Speed Limit Overspeed Pulse */
+    .speed-card.overspeed {
+      border-color: var(--accent-red);
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35), 0 0 28px rgba(239, 68, 68, 0.28);
+    }
+
+    /* Night Glare Dimmer Overlay */
+    .dimmer-veil {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+      z-index: 800;
+    }
+    .dimmer-veil.active { opacity: 1; }
+
+        /* Android Native WebView Shell Overrides */
+    html.is-android .top-bar {
+      padding: 0 10px !important;
+    }
+    .rail-btn img.native-app-icon {
+      width: clamp(22px, 3vmin, 28px);
+      height: clamp(22px, 3vmin, 28px);
+      border-radius: 6px;
+      object-fit: contain;
+      display: block;
+      flex-shrink: 0;
+    }
+    .app-check-card img.native-pick-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    /* === 1. Top Status Bar (Safe Left Clearance on iPadOS 26 Traffic Lights) === */
+    .top-bar {
+      height: clamp(36px, 5.2cqh, 46px);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px 0 88px; /* Leaves clean room for iPadOS top-left window controls */
+      border-radius: 14px;
+      gap: 6px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .logo-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .logo-svg {
+      width: clamp(20px, 2.8vmin, 26px);
+      height: clamp(20px, 2.8vmin, 26px);
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: clamp(12px, 1.55cqi, 16px);
+      font-weight: 800;
+      letter-spacing: -0.2px;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .brand-name span { color: var(--accent); font-weight: 700; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: clamp(10px, 1.25cqi, 12.5px);
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      color: var(--text-secondary);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      box-shadow: 0 0 7px currentColor;
+      flex-shrink: 0;
+    }
+    .dot.live { background: var(--accent-green); color: var(--accent-green); }
+    .dot.warn { background: var(--accent-amber); color: var(--accent-amber); }
+    .dot.cyan { background: var(--accent); color: var(--accent); }
+    .dot.red { background: var(--accent-red); color: var(--accent-red); }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .icon-pill-btn {
+      height: clamp(26px, 3.6cqh, 32px);
+      padding: 0 clamp(8px, 1.2cqi, 12px);
+      border-radius: 999px;
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: clamp(10.5px, 1.25cqi, 13px);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.14s ease, background-color 0.2s ease;
+    }
+    .icon-pill-btn:active { transform: scale(0.95); }
+
+    /* === 2. Workspace: Main Dashboard + Adaptive Sidebar Rail === */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+      gap: var(--gap);
+    }
+
+    .main-column {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap);
+    }
+
+    /* === ROW A: 50% Left Square Speedometer | 50% Right = 3 EQUAL Rectangles === */
+    .upper-cockpit {
+      flex: 1.45;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--gap);
+    }
+
+    /* Left 50%: Speedometer Card */
+    .speed-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(6px, 1.2vmin, 12px);
+      cursor: pointer;
+      min-width: 0;
+      min-height: 0;
+      container-type: size;
+    }
+
+    .speed-canvas-wrap {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #speedCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .speed-top-badges {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      right: 2px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .mini-tag {
+      font-size: clamp(9px, 3.6cqi, 11.5px);
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    .mini-tag.demo {
+      background: var(--pill-active-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+      display: none;
+    }
+    .mini-tag.limit-warn {
+      background: rgba(239, 68, 68, 0.20);
+      border-color: var(--accent-red);
+      color: var(--accent-red);
+    }
+
+    .max-speed-pill {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(4px, 1.5cqi, 8px);
+      padding: clamp(4px, 1.6cqh, 7px) clamp(10px, 4cqi, 18px);
+      border-radius: 999px;
+      background: var(--card-bg-inner);
+      border: 1px solid var(--pill-border);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .max-speed-pill .max-lbl {
+      font-size: clamp(9.5px, 3.8cqi, 13px);
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: var(--accent-amber);
+    }
+    .max-speed-pill .max-val {
+      font-size: clamp(13px, 5.8cqi, 21px);
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+    .max-speed-pill .max-unit {
+      font-size: clamp(9px, 3.4cqi, 12px);
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    /* Right 50%: Strictly 3 EQUAL-HEIGHT Rectangles */
+    .right-three-stack {
+      display: grid;
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: var(--gap);
+      min-width: 0;
+      min-height: 0;
+    }
+
+    /* Rect 1/3: Fluid Clock Card (Scales smoothly with container size!) */
+    .clock-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(4px, 1vmin, 10px) clamp(8px, 1.5vmin, 14px);
+      cursor: pointer;
+      min-width: 0;
+      min-height: 0;
+      container-type: size;
+    }
+
+    .digital-clock-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+      min-width: 0;
+    }
+
+    .digital-time-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 5px;
+      max-width: 100%;
+    }
+
+    .digital-time {
+      font-size: clamp(22px, min(18cqi, 52cqh), 58px);
+      font-weight: 800;
+      letter-spacing: -1.2px;
+      line-height: 0.95;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      text-shadow: var(--clock-glow);
+    }
+
+    .digital-ampm {
+      font-size: clamp(10px, min(5.5cqi, 18cqh), 16px);
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .digital-meta-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: clamp(10px, min(4.8cqi, 17cqh), 14.5px);
+      font-weight: 700;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .digital-meta-row strong { color: var(--accent); }
+
+    #analogClockCanvas {
+      width: 100%;
+      height: 100%;
+      display: none;
+    }
+
+    /* Rects 2/3 & 3/3: Container-Query Fluid Weather Cards (ZERO Clipping on Any Screen!) */
+    .weather-rect {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(5px, 7cqh, 10px) clamp(8px, 4cqi, 14px);
+      cursor: pointer;
+      min-width: 0;
+      min-height: 0;
+      container-type: size;
+    }
+
+    .w-rect-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .w-loc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: clamp(9px, min(4cqi, 14cqh), 12.5px);
+      font-weight: 800;
+      letter-spacing: 0.35px;
+      text-transform: uppercase;
+      color: var(--accent);
+      min-width: 0;
+      overflow: hidden;
+    }
+    .w-loc-pill.dest { color: var(--accent-dest); }
+    .w-loc-pill span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .w-hl-badge {
+      font-size: clamp(9px, min(3.8cqi, 13.5cqh), 12px);
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .w-city-btn {
+      height: clamp(18px, 22cqh, 24px);
+      padding: 0 7px;
+      border-radius: 999px;
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: clamp(9px, min(3.8cqi, 13cqh), 11.5px);
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .w-city-btn:active { transform: scale(0.95); }
+
+    .w-rect-mid {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .w-temp-pair {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .w-icon-box {
+      width: clamp(20px, 28cqh, 30px);
+      height: clamp(20px, 28cqh, 30px);
+      border-radius: 7px;
+      background: var(--pill-active-bg);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .w-icon-box.dest {
+      background: var(--accent-dest-soft);
+      color: var(--accent-dest);
+    }
+
+    .w-temp-num {
+      font-size: clamp(18px, min(11cqi, 32cqh), 34px);
+      font-weight: 800;
+      letter-spacing: -0.7px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .w-cond-text {
+      font-size: clamp(10.5px, min(4.8cqi, 16cqh), 15px);
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .w-rect-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      border-top: 1px solid var(--divider);
+      padding-top: 2px;
+      font-size: clamp(9px, min(3.9cqi, 13.5cqh), 13px);
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .w-rect-foot strong {
+      color: var(--text-primary);
+      font-weight: 800;
+    }
+
+    /* === ROW B: Enlarged Rectangular Trip & Telemetry Card (Flexible 82px–102px) === */
+    .trip-strip {
+      flex: 0.62;
+      min-height: 82px;
+      max-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(6px, 1vmin, 10px) clamp(8px, 1.3vmin, 12px);
+      gap: 5px;
+      border-radius: var(--radius-lg);
+      container-type: inline-size;
+    }
+
+    .trip-route-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .trip-route-text {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: clamp(10.5px, 2cqi, 13.5px);
+      font-weight: 700;
+      color: var(--text-secondary);
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .trip-route-text strong {
+      color: var(--text-primary);
+      font-weight: 800;
+    }
+    .trip-route-arrow {
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .trip-body-row {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+    }
+
+    .trip-metrics-row {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .trip-pill {
+      background: var(--card-bg-inner);
+      border: 1px solid var(--pill-border);
+      border-radius: 11px;
+      padding: 4px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .trip-pill .t-lbl {
+      font-size: clamp(8.5px, 1.45cqi, 10.5px);
+      font-weight: 800;
+      letter-spacing: 0.45px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      line-height: 1.05;
+      white-space: nowrap;
+    }
+
+    .trip-pill .t-val {
+      font-size: clamp(13px, 2.5cqi, 21px);
+      font-weight: 800;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.18;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .trip-pill .t-unit {
+      font-size: clamp(9px, 1.45cqi, 11.5px);
+      font-weight: 700;
+      color: var(--accent);
+      margin-left: 2px;
+    }
+
+    .trip-btns {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .trip-action-btn {
+      height: 100%;
+      padding: 0 clamp(8px, 1.6cqi, 14px);
+      border-radius: 10px;
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: clamp(10.5px, 1.7cqi, 13px);
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: transform 0.13s ease, background-color 0.2s ease;
+    }
+    .trip-action-btn:active { transform: scale(0.95); }
+    .trip-action-btn.primary {
+      background: var(--pill-active-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .trip-action-btn.save {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: var(--accent-green);
+    }
+
+    /* === ROW C: Unified Media Center === */
+    .media-card {
+      flex: 1.05;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: clamp(7px, 1.1vmin, 11px);
+      gap: 6px;
+      container-type: inline-size;
+    }
+
+    .segmented-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      padding: 3px;
+      border-radius: 12px;
+      background: var(--card-bg-inner);
+      border: 1px solid var(--pill-border);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      height: clamp(27px, 3.6cqh, 34px);
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: clamp(11px, 2cqi, 14px);
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 4px;
+      transition: all 0.18s ease;
+    }
+    .tab-btn:active { transform: scale(0.96); }
+    .tab-btn.active {
+      background: var(--pill-active-bg);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .media-stage {
+      flex: 1;
+      min-height: 0;
+      border-radius: var(--radius-md);
+      background: var(--card-bg-inner);
+      border: 1px solid var(--pill-border);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .media-pane {
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      padding: 7px 12px;
+      min-height: 0;
+    }
+    .media-pane.active { display: flex; }
+
+    .radio-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .radio-badge {
+      font-size: clamp(9.5px, 1.7cqi, 12px);
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .radio-main-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .radio-freq {
+      font-size: clamp(20px, 4.4cqi, 34px);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.7px;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .radio-name {
+      font-size: clamp(12px, 2.4cqi, 17px);
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    #radioDialCanvas {
+      width: 100%;
+      flex: 1;
+      min-height: 40px;
+      margin-top: 2px;
+      display: block;
+    }
+
+    .music-pane {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 5px;
+    }
+
+    .music-badge {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      color: var(--accent);
+    }
+
+    .music-title {
+      font-size: clamp(14px, 2.6cqi, 20px);
+      font-weight: 700;
+      color: var(--text-primary);
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .music-sub {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .progress-wrap {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .time-lbl {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      min-width: 32px;
+    }
+
+    input[type="range"].apple-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--divider);
+      outline: none;
+    }
+    input[type="range"].apple-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent-soft);
+      cursor: pointer;
+    }
+
+    .video-pane {
+      padding: 0;
+      position: relative;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+
+    #videoPlayer {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+    }
+
+    .video-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px;
+      text-align: center;
+      color: var(--text-secondary);
+      width: 100%;
+      height: 100%;
+      background: var(--card-bg-inner);
+    }
+
+    .video-caption {
+      position: absolute;
+      bottom: 6px;
+      left: 10px;
+      right: 10px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(6, 9, 18, 0.72);
+      color: #F8FAFC;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: none;
+    }
+
+    .yt-pane {
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .yt-search-row {
+      width: 100%;
+      display: flex;
+      gap: 7px;
+    }
+
+    .yt-input, .select-input {
+      flex: 1;
+      min-width: 0;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      color: var(--text-primary);
+      padding: 0 11px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      outline: none;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    .yt-input::placeholder { color: var(--text-muted); }
+
+    .primary-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #060912;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    html[data-theme="light"] .primary-btn { color: #FFFFFF; }
+    .primary-btn:active { transform: scale(0.96); }
+
+    .secondary-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .secondary-btn:active { transform: scale(0.96); }
+
+    .media-controls {
+      height: clamp(34px, 4.6cqh, 44px);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .transport-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .ctrl-btn {
+      width: clamp(40px, 7cqi, 52px);
+      height: 100%;
+      border-radius: 11px;
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.13s ease, background-color 0.2s ease;
+    }
+    .ctrl-btn:active { transform: scale(0.93); }
+    .ctrl-btn.play-main {
+      width: clamp(58px, 11cqi, 78px);
+      background: var(--pill-active-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .vol-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: clamp(84px, 18cqi, 130px);
+      flex-shrink: 1;
+    }
+
+    /* === ROW D: World-Class Smart Driving Utilities Bar (Uses Remaining Space!) === */
+    .smart-bar {
+      height: clamp(48px, 7cqh, 60px);
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 16px;
+      container-type: inline-size;
+    }
+
+    .smart-tile {
+      height: 100%;
+      border-radius: 11px;
+      border: 1px solid var(--pill-border);
+      background: var(--card-bg-inner);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      min-width: 0;
+      overflow: hidden;
+      text-align: left;
+      transition: transform 0.13s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .smart-tile:active { transform: scale(0.96); }
+    .smart-tile.active {
+      border-color: var(--accent);
+      background: var(--pill-active-bg);
+    }
+    .smart-tile.alert-on {
+      border-color: var(--accent-amber);
+    }
+    .smart-tile.parked {
+      border-color: var(--accent-green);
+      background: rgba(16, 185, 129, 0.13);
+    }
+
+    .smart-ico {
+      width: clamp(22px, 4cqi, 28px);
+      height: clamp(22px, 4cqi, 28px);
+      border-radius: 8px;
+      background: var(--pill-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .smart-txt {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .smart-lbl {
+      font-size: clamp(8.5px, 1.5cqi, 10.5px);
+      font-weight: 800;
+      letter-spacing: 0.35px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .smart-val {
+      font-size: clamp(11px, 2cqi, 14px);
+      font-weight: 800;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* === 3. Customizable App Sidebar Rail (Zero Clipped Labels!) === */
+    .side-rail {
+      width: clamp(66px, 9cqi, 82px);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 7px 5px;
+      gap: 6px;
+      border-radius: var(--radius-lg);
+    }
+
+    .rail-scroll {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      scrollbar-width: none;
+    }
+    .rail-scroll::-webkit-scrollbar { display: none; }
+
+    .rail-divider {
+      width: 76%;
+      height: 1px;
+      background: var(--divider);
+      flex-shrink: 0;
+    }
+
+    .rail-btn {
+      width: 100%;
+      height: clamp(48px, 6.8cqh, 58px);
+      padding: 5px 3px;
+      border-radius: 13px;
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      flex-shrink: 0;
+      overflow: hidden;
+      transition: transform 0.14s ease, background-color 0.2s ease;
+    }
+    .rail-btn:active { transform: scale(0.92); }
+    .rail-btn.maps-split {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--accent-green);
+    }
+    .rail-btn.edit-rail {
+      height: 40px;
+      background: transparent;
+      border-style: dashed;
+      color: var(--accent);
+    }
+    .rail-btn svg {
+      width: clamp(18px, 2.6vmin, 22px);
+      height: clamp(18px, 2.6vmin, 22px);
+      flex-shrink: 0;
+      display: block;
+    }
+    .rail-btn span {
+      display: block;
+      width: 100%;
+      font-size: clamp(8.5px, 1.15cqi, 10.5px);
+      font-weight: 700;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+
+    /* === Modal Sheet & Full Trip Database Table === */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.60);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 999;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90dvh;
+      background: var(--modal-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-sheet.wide {
+      max-width: 920px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--divider);
+      gap: 8px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .modal-body {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 14px 16px;
+    }
+
+    .sheet-row {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      cursor: pointer;
+      gap: 10px;
+    }
+    .sheet-row:active { background: var(--pill-bg); }
+    .sheet-row .row-val {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .sheet-row.selected {
+      background: var(--pill-active-bg);
+      color: var(--accent);
+    }
+    .sheet-sep {
+      height: 1px;
+      background: var(--divider);
+      margin: 4px 6px;
+    }
+
+    /* Organized Trip Logbook Table */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .kpi-box {
+      background: var(--card-bg-inner);
+      border: 1px solid var(--pill-border);
+      border-radius: 12px;
+      padding: 9px 10px;
+    }
+    .kpi-box .k-lbl { font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
+    .kpi-box .k-val { font-size: 17px; font-weight: 800; color: var(--accent); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--pill-border);
+      border-radius: 14px;
+      background: var(--card-bg-inner);
+    }
+
+    table.trip-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+      min-width: 640px;
+    }
+    table.trip-table th {
+      text-align: left;
+      padding: 10px 10px;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--accent);
+      border-bottom: 1px solid var(--divider);
+      background: var(--pill-bg);
+      white-space: nowrap;
+    }
+    table.trip-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--divider);
+      color: var(--text-primary);
+      vertical-align: middle;
+    }
+    table.trip-table tr:nth-child(even) td {
+      background: var(--table-zebra);
+    }
+    table.trip-table tr:last-child td {
+      border-bottom: none;
+    }
+    .del-row-btn {
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.14);
+      color: var(--accent-red);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .app-check-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .app-check-card {
+      padding: 9px 10px;
+      border-radius: 11px;
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      overflow: hidden;
+    }
+    .app-check-card.checked {
+      background: var(--pill-active-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .city-chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .city-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .city-chip.active {
+      background: var(--accent-dest-soft);
+      border-color: var(--accent-dest);
+      color: var(--accent-dest);
+    }
+
+    .form-box {
+      background: var(--card-bg-inner);
+      border: 1px solid var(--pill-border);
+      border-radius: 14px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .mode-switch-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .mode-chip {
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-chip.active {
+      background: var(--pill-active-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .weather-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .detail-box {
+      background: var(--card-bg-inner);
+      border: 1px solid var(--pill-border);
+      border-radius: 11px;
+      padding: 8px 10px;
+    }
+    .detail-box .d-lbl { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .detail-box .d-val { font-size: 15.5px; font-weight: 800; color: var(--text-primary); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .hourly-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .hourly-item {
+      background: var(--card-bg-inner);
+      border: 1px solid var(--pill-border);
+      border-radius: 10px;
+      padding: 7px 4px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .hourly-item .h-time { font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
+    .hourly-item .h-temp { font-size: 15px; color: var(--text-primary); font-weight: 800; margin: 2px 0; }
+    .hourly-item .h-pop { font-size: 10px; color: var(--accent); font-weight: 700; }
+
+    .guide-box {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      padding: 4px;
+    }
+    .guide-box strong { color: var(--text-primary); }
+    .guide-box ol { padding-left: 18px; margin-top: 6px; }
+    .guide-box li { margin-bottom: 5px; }
+    .code-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: var(--pill-active-bg);
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: var(--modal-bg);
+      color: var(--text-primary);
+      border: 1px solid var(--accent);
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 1200;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =====================================================================
+       FLUID RESPONSIVE BREAKPOINTS (iPhone Portrait / Landscape, iPad Split / Full, Desktop)
+       ===================================================================== */
+
+    /* Narrow iPad Half Split-View (521px - 660px) */
+    @media (max-width: 660px) {
+      .vol-group { display: none; }
+      .brand-name { display: none; }
+      .trip-metrics-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .trip-pill.fuel-pill { display: none; }
+    }
+
+    /* Mobile Portrait (<= 520px): Zero Cramping, Clean Bottom Horizontal App Dock */
+    @media (max-width: 520px) {
+      html, body {
+        overflow-y: auto;
+        height: auto;
+        min-height: 100dvh;
+      }
+      .app-shell {
+        height: auto;
+        min-height: calc(100dvh - 14px);
+      }
+      .top-bar {
+        padding: 0 10px;
+        height: 40px;
+      }
+      .workspace {
+        flex-direction: column;
+      }
+      .upper-cockpit {
+        flex: none;
+        height: 295px;
+      }
+      .trip-strip {
+        flex: none;
+        min-height: 92px;
+        max-height: none;
+      }
+      .trip-metrics-row {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .trip-pill.fuel-pill { display: none; }
+      .media-card {
+        flex: none;
+        height: 196px;
+      }
+      .smart-bar {
+        height: auto;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .smart-tile {
+        height: 46px;
+      }
+      .side-rail {
+        width: 100%;
+        height: 66px;
+        flex-direction: row;
+        padding: 5px 8px;
+        gap: 6px;
+        border-radius: 16px;
+      }
+      .rail-scroll {
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+        height: 100%;
+        align-items: center;
+      }
+      .rail-divider {
+        width: 1px;
+        height: 68%;
+      }
+      .rail-btn {
+        width: 62px;
+        height: 52px;
+      }
+      .rail-btn.edit-rail {
+        width: 54px;
+        height: 52px;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* Mobile Landscape (Short Viewport Height <= 520px) */
+    @media (max-height: 520px) {
+      html, body {
+        overflow-y: auto;
+        height: auto;
+        min-height: 100dvh;
+      }
+      .app-shell {
+        height: auto;
+        min-height: calc(100dvh - 14px);
+      }
+      .top-bar { padding: 0 10px; height: 38px; }
+      .workspace { flex-direction: row; }
+      .upper-cockpit { flex: none; height: 270px; }
+      .trip-strip { flex: none; height: 88px; }
+      .media-card { flex: none; height: 185px; }
+      .smart-bar { height: 52px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .side-rail { width: 70px; height: auto; flex-direction: column; }
+      .rail-scroll { flex-direction: column; overflow-y: auto; overflow-x: hidden; }
+      .rail-divider { width: 72%; height: 1px; }
+      .rail-btn { width: 100%; height: 50px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="dimmer-veil" id="dimmerVeil"></div>
+
+  <div class="app-shell">
+    <!-- 1. Top Status Bar (Safe Left Clearance for iPadOS 26 Traffic Lights) -->
+    <header class="glass-card top-bar">
+      <div class="brand-group">
+        <div class="logo-wrap" title="CarDash Ultra">
+          <svg class="logo-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="64" height="64" rx="16" fill="var(--card-bg-inner)" stroke="var(--card-border)" stroke-width="2"/>
+            <path d="M16 44 A21 21 0 1 1 48 44" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/>
+            <path d="M22 44 A14 14 0 0 1 42 44" stroke="var(--divider)" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M32 35 L45 21" stroke="var(--accent-amber)" stroke-width="4.2" stroke-linecap="round"/>
+            <circle cx="32" cy="35" r="4.5" fill="var(--text-primary)"/>
+          </svg>
+          <div class="brand-name">CarDash <span>Ultra</span></div>
+        </div>
+        <span class="status-pill" id="gpsPill" title="GPS Signal Status">
+          <span class="dot warn" id="gpsDot"></span>
+          <span id="gpsLabel">GPS</span>
+        </span>
+        <span class="status-pill" id="dbPill" title="MySQL Trip Database Status">
+          <span class="dot warn" id="dbDot"></span>
+          <span id="dbLabel">Local</span>
+        </span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-pill-btn" id="btnTheme" title="Switch Theme (Auto / Night / Day)">
+          <span id="themeIcon">☾</span>
+          <span id="themeLabel">Auto</span>
+        </button>
+        <button class="icon-pill-btn" id="btnSettings" title="Settings">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Settings</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. Workspace -->
+    <div class="workspace">
+      <main class="main-column">
+        <!-- ROW A: 50% Left Square Speedometer | 50% Right = 3 EQUAL Fluid Rectangles -->
+        <section class="upper-cockpit">
+          <!-- Left 50%: Precision Square Speedometer -->
+          <div class="glass-card speed-card" id="speedCard" title="Tap to toggle Demo Drive test">
+            <div class="speed-canvas-wrap">
+              <div class="speed-top-badges">
+                <span class="mini-tag demo" id="demoTag">DEMO</span>
+                <span class="mini-tag" id="limitBadge">LIM 100</span>
+              </div>
+              <canvas id="speedCanvas"></canvas>
+            </div>
+            <div class="max-speed-pill">
+              <span class="max-lbl">MAX</span>
+              <span class="max-val" id="maxSpeedVal">0</span>
+              <span class="max-unit">KM/H</span>
+            </div>
+          </div>
+
+          <!-- Right 50%: 3 Strictly Equal Rectangles -->
+          <div class="right-three-stack">
+            <!-- Rect 1/3: Clock & Date -->
+            <div class="glass-card clock-card" id="clockCard" title="Tap to toggle Digital / Analog">
+              <div class="digital-clock-wrap" id="digitalClockWrap">
+                <div class="digital-time-row">
+                  <div class="digital-time" id="digitalTime">01:51</div>
+                  <span class="digital-ampm" id="digitalAmPm">PM</span>
+                </div>
+                <div class="digital-meta-row">
+                  <span id="digitalDate">Sat, 26 Dec</span>
+                  <span>HDG <strong id="headingVal">--°</strong></span>
+                </div>
+              </div>
+              <canvas id="analogClockCanvas"></canvas>
+            </div>
+
+            <!-- Rect 2/3: Current Location Weather -->
+            <div class="glass-card weather-rect" id="currentWeatherCard" title="Tap for Current Location detailed forecast">
+              <div class="w-rect-top">
+                <div class="w-loc-pill">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+                  </svg>
+                  <span id="curLocLabel">CURRENT</span>
+                </div>
+                <span class="w-hl-badge" id="curHL">H:--° L:--°</span>
+              </div>
+              <div class="w-rect-mid">
+                <div class="w-temp-pair">
+                  <div class="w-icon-box" id="curWeatherIcon"></div>
+                  <div class="w-temp-num" id="curTemp">--°</div>
+                </div>
+                <div class="w-cond-text" id="curCond">Loading...</div>
+              </div>
+              <div class="w-rect-foot">
+                <span>Feels <strong id="curFeels">--°</strong></span>
+                <span>Hum <strong id="curHum">--%</strong></span>
+                <span>Wind <strong id="curWind">--</strong></span>
+              </div>
+            </div>
+
+            <!-- Rect 3/3: Destination / Selected City Weather -->
+            <div class="glass-card weather-rect" id="destWeatherCard" title="Tap for Destination forecast or change city">
+              <div class="w-rect-top">
+                <div class="w-loc-pill dest">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                  </svg>
+                  <span id="destCityName">Alexandria</span>
+                </div>
+                <button class="w-city-btn" id="btnPickDestCity">City ▾</button>
+              </div>
+              <div class="w-rect-mid">
+                <div class="w-temp-pair">
+                  <div class="w-icon-box dest" id="destWeatherIcon"></div>
+                  <div class="w-temp-num" id="destTemp">--°</div>
+                </div>
+                <div class="w-cond-text" id="destCond">Loading...</div>
+              </div>
+              <div class="w-rect-foot">
+                <span>Feels <strong id="destFeels">--°</strong></span>
+                <span>Hum <strong id="destHum">--%</strong></span>
+                <span>Wind <strong id="destWind">--</strong></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ROW B: Enlarged Trip Computer & Route Tracker (With MySQL Save + Organized Table) -->
+        <section class="glass-card trip-strip">
+          <div class="trip-route-bar">
+            <div class="trip-route-text" id="tripRouteBar" title="Tap to edit From / To labels" style="cursor:pointer;">
+              <span class="dot live"></span>
+              <span>From: <strong id="tripFromLabel">Detecting...</strong></span>
+              <span class="trip-route-arrow">→</span>
+              <span>To: <strong id="tripToLabel">Alexandria</strong></span>
+            </div>
+            <span style="font-size:10px; font-weight:700; color:var(--text-muted); white-space:nowrap;" id="tripStartStamp">Started --:--</span>
+          </div>
+
+          <div class="trip-body-row">
+            <div class="trip-metrics-row">
+              <div class="trip-pill">
+                <div class="t-lbl">Trip</div>
+                <div class="t-val"><span id="tripDistVal">0.00</span><span class="t-unit">km</span></div>
+              </div>
+              <div class="trip-pill" id="odoBox" title="Tap to edit Total Odometer" style="cursor:pointer;">
+                <div class="t-lbl">Odo</div>
+                <div class="t-val"><span id="odoDistVal">0.0</span><span class="t-unit">km</span></div>
+              </div>
+              <div class="trip-pill">
+                <div class="t-lbl">Time</div>
+                <div class="t-val" id="tripTimeVal">00:00</div>
+              </div>
+              <div class="trip-pill">
+                <div class="t-lbl">Avg</div>
+                <div class="t-val"><span id="avgSpeedVal">0</span><span class="t-unit">km/h</span></div>
+              </div>
+              <div class="trip-pill fuel-pill" id="fuelBox" title="Tap to configure Fuel L/100km & Price" style="cursor:pointer;">
+                <div class="t-lbl">Fuel Est</div>
+                <div class="t-val"><span id="fuelCostVal">0</span><span class="t-unit" id="fuelCurrUnit">EGP</span></div>
+              </div>
+            </div>
+            <div class="trip-btns">
+              <button class="trip-action-btn save" id="btnFinishSaveTrip" title="Save Trip to Database & Start New">✓ Save</button>
+              <button class="trip-action-btn primary" id="btnTripTable" title="Open Organized Trips Table">Table</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ROW C: Unified Media Center -->
+        <section class="glass-card media-card">
+          <div class="segmented-tabs">
+            <button class="tab-btn active" data-tab="radio">Radio</button>
+            <button class="tab-btn" data-tab="music">Music</button>
+            <button class="tab-btn" data-tab="video">Video</button>
+            <button class="tab-btn" data-tab="youtube">YouTube</button>
+          </div>
+
+          <div class="media-stage">
+            <div class="media-pane active" id="pane-radio">
+              <div class="radio-header">
+                <span class="radio-badge" id="radioStatusBadge">LIVE FM • READY</span>
+                <button class="secondary-btn" id="btnStationList" style="height:23px; padding:0 9px; font-size:10.5px;">Stations</button>
+              </div>
+              <div class="radio-main-row">
+                <div class="radio-freq" id="radioFreq">98.2 FM</div>
+                <div class="radio-name" id="radioName">Quran Kareem — Cairo</div>
+              </div>
+              <canvas id="radioDialCanvas"></canvas>
+            </div>
+
+            <div class="media-pane music-pane" id="pane-music">
+              <div class="music-badge" id="musicBadge">LOCAL &amp; USB-C AUDIO</div>
+              <div class="music-title" id="musicTitle">Select audio files from device or USB-C</div>
+              <div class="music-sub" id="musicSub">Supports MP3, M4A, AAC, WAV, FLAC</div>
+              <div class="progress-wrap" id="musicProgressWrap" style="display:none;">
+                <span class="time-lbl" id="musicCur">0:00</span>
+                <input type="range" class="apple-slider" id="musicSeek" min="0" max="100" value="0" />
+                <span class="time-lbl" id="musicDur">0:00</span>
+              </div>
+              <button class="secondary-btn" id="btnPickMusic" style="margin-top:3px;">Load Files / USB-C</button>
+            </div>
+
+            <div class="media-pane video-pane" id="pane-video">
+              <video id="videoPlayer" playsinline webkit-playsinline></video>
+              <div class="video-empty" id="videoEmpty">
+                <div style="font-size:13px; font-weight:700; color:var(--text-primary);">Local &amp; USB-C Video Player</div>
+                <div style="font-size:11px;">Pick MP4 / MOV videos from Files or USB-C drive</div>
+                <button class="secondary-btn" id="btnPickVideo">Load Video / USB-C</button>
+              </div>
+              <div class="video-caption" id="videoCaption"></div>
+            </div>
+
+            <div class="media-pane yt-pane" id="pane-youtube">
+              <div style="font-size:11px; font-weight:700; color:var(--text-secondary);">Quick Launch YouTube in Dashboard Half</div>
+              <div class="yt-search-row">
+                <input type="text" class="yt-input" id="ytQuery" placeholder="Search YouTube music or video..." />
+                <button class="primary-btn" id="btnYtSearch">Go</button>
+              </div>
+              <button class="secondary-btn" id="btnOpenYtApp">Open YouTube in Split Pane</button>
+            </div>
+          </div>
+
+          <div class="media-controls">
+            <div class="transport-group">
+              <button class="ctrl-btn" id="btnListOrFiles" title="List / Load Files">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                  <line x1="8" y1="6" x2="21" y2="6"></line>
+                  <line x1="8" y1="12" x2="21" y2="12"></line>
+                  <line x1="8" y1="18" x2="21" y2="18"></line>
+                  <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                  <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                  <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                </svg>
+              </button>
+              <button class="ctrl-btn" id="btnPrev" title="Previous">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"></path>
+                </svg>
+              </button>
+              <button class="ctrl-btn play-main" id="btnPlayPause" title="Play / Pause">
+                <svg id="playIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5v14l11-7z"></path>
+                </svg>
+              </button>
+              <button class="ctrl-btn" id="btnNext" title="Next">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"></path>
+                </svg>
+              </button>
+            </div>
+
+            <div class="vol-group">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+              <input type="range" class="apple-slider" id="volumeSlider" min="0" max="1" step="0.02" value="1" />
+            </div>
+          </div>
+        </section>
+
+        <!-- ROW D: World-Class Smart Driving Utilities Bar (Speed Alert • Park Pin • Service Tracker • Night Dimmer) -->
+        <section class="glass-card smart-bar">
+          <button class="smart-tile" id="tileSpeedAlert" title="Cycle Speed Warning Limit (Audio + Glow)">
+            <span class="smart-ico" style="color:var(--accent-amber);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+            </span>
+            <span class="smart-txt">
+              <span class="smart-lbl">Speed Alert</span>
+              <span class="smart-val" id="smartLimitVal">100 km/h</span>
+            </span>
+          </button>
+
+          <button class="smart-tile" id="tileParkCar" title="Save Parking GPS Location or Navigate Back">
+            <span class="smart-ico" style="color:var(--accent-green);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+                <path d="M9 17V7h4a3 3 0 0 1 0 6H9"></path>
+              </svg>
+            </span>
+            <span class="smart-txt">
+              <span class="smart-lbl">Parking Pin</span>
+              <span class="smart-val" id="smartParkVal">Tap to Pin</span>
+            </span>
+          </button>
+
+          <button class="smart-tile" id="tileService" title="Track Next Oil & Maintenance Service">
+            <span class="smart-ico" style="color:var(--accent);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+              </svg>
+            </span>
+            <span class="smart-txt">
+              <span class="smart-lbl">Next Service</span>
+              <span class="smart-val" id="smartServiceVal">5,000 km</span>
+            </span>
+          </button>
+
+          <button class="smart-tile" id="tileDimmer" title="Highway Night Glare Dimmer">
+            <span class="smart-ico" style="color:var(--accent-dest);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+            </span>
+            <span class="smart-txt">
+              <span class="smart-lbl">Night Dim</span>
+              <span class="smart-val" id="smartDimVal">OFF</span>
+            </span>
+          </button>
+        </section>
+      </main>
+
+      <!-- Adaptive App Sidebar (Vertical Right Rail on iPad -> Horizontal Bottom Dock on iPhone) -->
+      <aside class="glass-card side-rail" aria-label="Custom App Sidebar">
+        <button class="rail-btn maps-split" id="btnMapsSplit" title="Open Google Maps in the Left Half of Split View">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+            <line x1="8" y1="2" x2="8" y2="18"></line>
+            <line x1="16" y1="6" x2="16" y2="22"></line>
+          </svg>
+          <span>Maps</span>
+        </button>
+
+        <div class="rail-divider"></div>
+
+        <div class="rail-scroll" id="customAppRail"></div>
+
+        <div class="rail-divider"></div>
+
+        <button class="rail-btn edit-rail" id="btnEditApps" title="Add or remove any iPad app">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Apps</span>
+        </button>
+      </aside>
+    </div>
+  </div>
+
+  <input type="file" id="musicFileInput" accept="audio/*" multiple hidden />
+  <input type="file" id="videoFileInput" accept="video/*" multiple hidden />
+  <audio id="audioPlayer" preload="none"></audio>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-sheet" id="modalSheet" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">Settings</div>
+        <button class="icon-pill-btn" id="btnCloseModal">Done</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // ============================================================
+      // 0. HIGH-RES APPLE TOUCH ICON FOR HOME SCREEN LOGO
+      // ============================================================
+      const generateAppleIcon = () => {
+        try {
+          const c = document.createElement("canvas");
+          c.width = 180;
+          c.height = 180;
+          const ctx = c.getContext("2d");
+          const grad = ctx.createLinearGradient(0, 0, 180, 180);
+          grad.addColorStop(0, "#0F172A");
+          grad.addColorStop(1, "#060912");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 180, 180);
+
+          ctx.beginPath();
+          ctx.arc(90, 96, 56, (135 * Math.PI) / 180, (405 * Math.PI) / 180);
+          ctx.strokeStyle = "#00E5FF";
+          ctx.lineWidth = 14;
+          ctx.lineCap = "round";
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(90, 96);
+          ctx.lineTo(128, 56);
+          ctx.strokeStyle = "#FFB300";
+          ctx.lineWidth = 10;
+          ctx.lineCap = "round";
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(90, 96, 12, 0, Math.PI * 2);
+          ctx.fillStyle = "#F8FAFC";
+          ctx.fill();
+
+          document.getElementById("appleTouchIcon").href = c.toDataURL("image/png");
+        } catch (_) {}
+      };
+      generateAppleIcon();
+
+      // ============================================================
+      // 1. STATE, PREFERENCES, CITIES & IPAD APP CATALOG
+      // ============================================================
+      const STORE_KEY = "cardash_ipad_ultra_v5";
+
+      const QUICK_CITIES = [
+        { name: "Alexandria", lat: 31.2001, lon: 29.9187 },
+        { name: "Cairo", lat: 30.0444, lon: 31.2357 },
+        { name: "6th of October", lat: 29.9285, lon: 30.9188 },
+        { name: "New Cairo", lat: 30.0074, lon: 31.4913 },
+        { name: "El Alamein", lat: 30.8301, lon: 28.9550 },
+        { name: "Ain Sokhna", lat: 29.5933, lon: 32.3370 },
+        { name: "Sharm El-Sheikh", lat: 27.9158, lon: 34.3300 },
+        { name: "Hurghada", lat: 27.2579, lon: 33.8116 },
+        { name: "Mansoura", lat: 31.0409, lon: 31.3785 },
+        { name: "Tanta", lat: 30.7865, lon: 31.0004 },
+        { name: "Port Said", lat: 31.2653, lon: 32.3019 },
+        { name: "Luxor", lat: 25.6872, lon: 32.6396 }
+      ];
+
+      const BUILTIN_APPS = [
+        { id: "youtube", name: "YouTube", appName: "YouTube", url: "youtube://", fallback: "https://m.youtube.com", color: "#EF4444", icon: "play" },
+        { id: "music", name: "Music", appName: "Music", url: "music://", fallback: "", color: "#EC4899", icon: "music" },
+        { id: "spotify", name: "Spotify", appName: "Spotify", url: "spotify://", fallback: "https://open.spotify.com", color: "#22C55E", icon: "disc" },
+        { id: "anghami", name: "Anghami", appName: "Anghami", url: "anghami://", fallback: "https://play.anghami.com", color: "#A855F7", icon: "music" },
+        { id: "soundcloud", name: "SCloud", appName: "SoundCloud", url: "soundcloud://", fallback: "https://m.soundcloud.com", color: "#F97316", icon: "disc" },
+        { id: "whatsapp", name: "WhatsApp", appName: "WhatsApp", url: "whatsapp://", fallback: "", color: "#22C55E", icon: "chat" },
+        { id: "telegram", name: "Telegram", appName: "Telegram", url: "tg://", fallback: "", color: "#38BDF8", icon: "chat" },
+        { id: "facetime", name: "FaceTime", appName: "FaceTime", url: "facetime://", fallback: "", color: "#10B981", icon: "phone" },
+        { id: "files", name: "Files", appName: "Files", url: "shareddocuments://", fallback: "", color: "#3B82F6", icon: "folder" },
+        { id: "calendar", name: "Calendar", appName: "Calendar", url: "calshow://", fallback: "", color: "#F59E0B", icon: "calendar" },
+        { id: "notes", name: "Notes", appName: "Notes", url: "mobilenotes://", fallback: "", color: "#EAB308", icon: "note" },
+        { id: "reminders", name: "Remind", appName: "Reminders", url: "x-apple-reminderkit://", fallback: "", color: "#FB7185", icon: "note" },
+        { id: "calculator", name: "Calc", appName: "Calculator", url: "calc://", fallback: "", color: "#94A3B8", icon: "calc" },
+        { id: "clock", name: "Clock", appName: "Clock", url: "clock-alarm://", fallback: "", color: "#F59E0B", icon: "clock" },
+        { id: "podcasts", name: "Podcasts", appName: "Podcasts", url: "podcasts://", fallback: "", color: "#9333EA", icon: "mic" },
+        { id: "ayah", name: "Quran", appName: "Ayah", url: "ayah://", fallback: "https://quran.com", color: "#10B981", icon: "book" },
+        { id: "mail", name: "Mail", appName: "Mail", url: "message://", fallback: "", color: "#38BDF8", icon: "mail" },
+        { id: "photos", name: "Photos", appName: "Photos", url: "photos-redirect://", fallback: "", color: "#F472B6", icon: "image" },
+        { id: "netflix", name: "Netflix", appName: "Netflix", url: "nflx://", fallback: "", color: "#DC2626", icon: "play" },
+        { id: "shahid", name: "Shahid", appName: "Shahid", url: "shahid://", fallback: "https://shahid.mbc.net", color: "#10B981", icon: "play" },
+        { id: "waze", name: "Waze", appName: "Waze", url: "waze://", fallback: "", color: "#38BDF8", icon: "globe" },
+        { id: "chrome", name: "Chrome", appName: "Chrome", url: "googlechrome://", fallback: "", color: "#60A5FA", icon: "globe" },
+        { id: "settings", name: "Settings", appName: "Settings", url: "App-prefs://", fallback: "", color: "#94A3B8", icon: "gear" },
+        { id: "shortcuts", name: "Shortct", appName: "Shortcuts", url: "shortcuts://", fallback: "", color: "#00E5FF", icon: "layers" }
+      ];
+
+      const defaults = {
+        themeMode: "auto",
+        clockStyle: "digital",
+        is24Hour: false,
+        stationIdx: 0,
+        lastLat: 29.9602,
+        lastLon: 30.9296,
+        currentAreaName: "6th of October",
+        cachedWeather: null,
+        destCity: { name: "Alexandria", lat: 31.2001, lon: 29.9187 },
+        cachedDestWeather: null,
+        // Split Shortcuts
+        mapsShortcutName: "Car Mode",
+        mapsButtonMode: "shortcut",
+        appLaunchMode: "split_shortcut",
+        splitAppShortcutName: "OpenInDash",
+        // Trip, Fuel & Odometer
+        tripDistKm: 0,
+        tripElapsedSec: 0,
+        tripMaxSpeed: 0,
+        tripStartedAt: Date.now(),
+        tripFromName: "",
+        tripToName: "",
+        tripStartLat: null,
+        tripStartLon: null,
+        totalOdoKm: 0,
+        fuelLPer100: 5.5,       // e.g. compact hatchback ~5.5 L/100km (editable)
+        fuelPricePerL: 17.25,   // Egypt 92 Octane EGP (editable)
+        fuelCurrency: "EGP",
+        // Smart Driving Suite
+        speedLimitKmh: 100,     // 0 = OFF, or 60/80/100/120
+        parkedPin: null,        // { lat, lon, time, area }
+        nextServiceAtKm: 5000,  // Odometer target for next oil/service
+        nightDimmer: false,
+        // Database Sync
+        apiEndpoint: (typeof window.AndroidBridge !== "undefined") ? "https://car.crownfoodsco.com/api.php" : "api.php",
+        apiPin: "",
+        localTrips: [],         // Local mirror + offline sync queue
+        // Sidebar Apps
+        selectedAppIds: ["youtube", "music", "whatsapp", "files", "calendar", "shortcuts"],
+        customApps: []
+      };
+
+      let prefs = { ...defaults };
+      try {
+        const raw = localStorage.getItem(STORE_KEY) ||
+          localStorage.getItem("cardash_ipad_ultra_v4") ||
+          localStorage.getItem("cardash_ipad_ultra_v3");
+        if (raw) {
+          const saved = JSON.parse(raw);
+          prefs = { ...defaults, ...saved };
+        }
+        if (!Array.isArray(prefs.selectedAppIds)) prefs.selectedAppIds = [...defaults.selectedAppIds];
+        if (!Array.isArray(prefs.customApps)) prefs.customApps = [];
+        if (!Array.isArray(prefs.localTrips)) prefs.localTrips = [];
+        if (!prefs.destCity || !prefs.destCity.name) prefs.destCity = { ...defaults.destCity };
+      } catch (_) {}
+
+      const savePrefs = () => {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(prefs)); } catch (_) {}
+      };
+
+      // Runtime State
+      let activeTab = "radio";
+      let currentSpeed = 0;
+      let displaySpeed = 0;
+      let demoMode = false;
+      let demoPhase = 0;
+      let lastDemoTickMs = performance.now();
+      let lastGpsFix = null;
+      let lastCurWeatherFetch = 0;
+      let lastDestWeatherFetch = 0;
+      let lastGeoLookupMs = 0;
+      let lastOverspeedBeepMs = 0;
+      let wakeLockSentinel = null;
+      let dbOnline = false;
+      let dbTripsCache = [];
+
+      // Locked Official Egypt FM Presets
+      let radioStations = [
+        { name: "Quran Kareem — Cairo", freq: 98.2, url: "https://stream.radiojar.com/8s5u5tpdtwzuv", backup: "https://n0e.radiojar.com/8s5u5tpdtwzuv", sub: "Cairo • 98.2 FM (Live)", locked: true },
+        { name: "Nogoum FM", freq: 100.6, url: "https://audio.nrpstream.com/listen/nogoumfm/radio.mp3", backup: "https://nogoumfm.ice.infomaniak.ch/nogoumfm-128.mp3", sub: "Cairo • 100.6 FM", locked: true },
+        { name: "Nile FM", freq: 104.2, url: "https://audio.nrpstream.com/listen/nile_fm/radio.mp3", backup: "https://nilefm.ice.infomaniak.ch/nilefm-128.mp3", sub: "Cairo • 104.2 FM", locked: true },
+        { name: "Radio 9090", freq: 90.9, url: "https://9090streaming.mobtada.com/9090FMEGYPT", backup: "", sub: "Egypt • 90.9 FM", locked: true },
+        { name: "Mega FM", freq: 92.7, url: "https://nebula.shoutca.st/proxy/megafm?mp=/stream", backup: "", sub: "Cairo • 92.7 FM", locked: true },
+        { name: "Radio Hits", freq: 88.2, url: "https://stream.radiojar.com/0tpy1h0kxtzuv", backup: "https://n0a.radiojar.com/0tpy1h0kxtzuv", sub: "Cairo • 88.2 FM", locked: true },
+        { name: "Nagham FM", freq: 105.3, url: "https://ahmsamir.radioca.st/stream", backup: "", sub: "Cairo • 105.3 FM", locked: true },
+        { name: "Shaabi FM", freq: 95.0, url: "https://radio95.radioca.st/stream/1/", backup: "", sub: "Cairo • 95.0 FM", locked: true }
+      ];
+      let triedBackup = false;
+      let isPlayingRadio = false;
+      let musicFiles = [];
+      let musicIdx = 0;
+      let videoFiles = [];
+      let videoIdx = 0;
+
+      // DOM Refs
+      const htmlEl = document.documentElement;
+      const IS_ANDROID = typeof window.AndroidBridge !== "undefined";
+      if (IS_ANDROID) {
+        htmlEl.classList.add("is-android");
+        // If migrated from older local prefs with relative "api.php", point to cPanel HTTPS API automatically
+        if (prefs.apiEndpoint === "api.php") {
+          prefs.apiEndpoint = "https://car.crownfoodsco.com/api.php";
+        }
+      }
+      let androidInstalledApps = [];
+      const loadAndroidInstalledApps = () => {
+        if (!IS_ANDROID) return;
+        try {
+          const raw = window.AndroidBridge.getInstalledAppsJson();
+          const parsed = JSON.parse(raw || "[]");
+          if (Array.isArray(parsed)) {
+            androidInstalledApps = parsed;
+            // First-run default Android sidebar selection (auto-pick popular car apps installed on tablet)
+            if (!prefs.androidAppsInitialized && androidInstalledApps.length) {
+              const preferredKeywords = ["youtube", "fmradio", "radio", "music", "whatsapp", "files", "calc", "ayah", "quran", "settings"];
+              const picked = [];
+              for (const kw of preferredKeywords) {
+                const found = androidInstalledApps.find((a) =>
+                  (a.packageName.toLowerCase().includes(kw) || a.label.toLowerCase().includes(kw)) &&
+                  !picked.includes(a.packageName) &&
+                  a.packageName !== "com.google.android.apps.maps"
+                );
+                if (found) picked.push(found.packageName);
+                if (picked.length >= 6) break;
+              }
+              if (picked.length < 4) {
+                for (const a of androidInstalledApps) {
+                  if (!picked.includes(a.packageName) && a.packageName !== "com.google.android.apps.maps") {
+                    picked.push(a.packageName);
+                  }
+                  if (picked.length >= 6) break;
+                }
+              }
+              prefs.androidSelectedPkgs = picked;
+              prefs.androidAppsInitialized = true;
+              savePrefs();
+            }
+          }
+        } catch (_) {}
+      };
+      loadAndroidInstalledApps();
+      const metaTheme = document.getElementById("metaThemeColor");
+      const speedCanvas = document.getElementById("speedCanvas");
+      const analogCanvas = document.getElementById("analogClockCanvas");
+      const radioCanvas = document.getElementById("radioDialCanvas");
+      const audioEl = document.getElementById("audioPlayer");
+      const videoEl = document.getElementById("videoPlayer");
+      const toastEl = document.getElementById("toast");
+
+      let toastTimer = null;
+      const showToast = (msg) => {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+      };
+
+      // ============================================================
+      // 2. THEME SYSTEM & NIGHT DIMMER
+      // ============================================================
+      const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+      const resolveTheme = () => {
+        if (prefs.themeMode === "dark") return "dark";
+        if (prefs.themeMode === "light") return "light";
+        return systemDarkQuery.matches ? "dark" : "light";
+      };
+
+      const applyTheme = () => {
+        const theme = resolveTheme();
+        htmlEl.setAttribute("data-theme", theme);
+        metaTheme.setAttribute("content", theme === "dark" ? "#060912" : "#D4DEE9");
+
+        const lbl = document.getElementById("themeLabel");
+        const icon = document.getElementById("themeIcon");
+        if (prefs.themeMode === "auto") {
+          lbl.textContent = "Auto";
+          icon.textContent = theme === "dark" ? "☾" : "☀";
+        } else if (prefs.themeMode === "dark") {
+          lbl.textContent = "Night";
+          icon.textContent = "☾";
+        } else {
+          lbl.textContent = "Day";
+          icon.textContent = "☀";
+        }
+
+        if (IS_ANDROID) {
+          try { window.AndroidBridge.onThemeChanged(theme === "light"); } catch (_) {}
+        }
+        drawSpeedGauge();
+        drawAnalogClock();
+        drawRadioDial();
+      };
+
+      systemDarkQuery.addEventListener("change", () => {
+        if (prefs.themeMode === "auto") applyTheme();
+      });
+
+      document.getElementById("btnTheme").addEventListener("click", () => {
+        const order = ["auto", "dark", "light"];
+        prefs.themeMode = order[(order.indexOf(prefs.themeMode) + 1) % order.length];
+        savePrefs();
+        applyTheme();
+        const names = { auto: "Auto (Follows iPadOS)", dark: "Night Mode", light: "Day Mode" };
+        showToast(names[prefs.themeMode]);
+      });
+
+      const applyDimmer = () => {
+        document.getElementById("dimmerVeil").classList.toggle("active", !!prefs.nightDimmer);
+        document.getElementById("tileDimmer").classList.toggle("active", !!prefs.nightDimmer);
+        document.getElementById("smartDimVal").textContent = prefs.nightDimmer ? "ON" : "OFF";
+      };
+
+      document.getElementById("tileDimmer").addEventListener("click", () => {
+        prefs.nightDimmer = !prefs.nightDimmer;
+        savePrefs();
+        applyDimmer();
+        showToast(prefs.nightDimmer ? "Highway Night Dimmer ON" : "Night Dimmer OFF");
+      });
+
+      // ============================================================
+      // 3. WAKE LOCK & OVERSPEED AUDIO CHIME
+      // ============================================================
+      const requestWakeLock = async () => {
+        if (!("wakeLock" in navigator)) return;
+        try {
+          wakeLockSentinel = await navigator.wakeLock.request("screen");
+        } catch (_) {}
+      };
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") requestWakeLock();
+      });
+      window.addEventListener("pointerdown", () => {
+        if (!wakeLockSentinel) requestWakeLock();
+      }, { once: true });
+
+      const playOverspeedChime = () => {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.16);
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.23);
+        } catch (_) {}
+      };
+
+      // ============================================================
+      // 4. HIGH-DPI CANVAS HELPER
+      // ============================================================
+      const prepCanvas = (canvas) => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return null;
+        const w = Math.round(rect.width * dpr);
+        const h = Math.round(rect.height * dpr);
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w: rect.width, h: rect.height };
+      };
+
+      const cssVar = (name) => getComputedStyle(htmlEl).getPropertyValue(name).trim();
+
+      // ============================================================
+      // 5. PRECISION SQUARE SPEEDOMETER + SPEED LIMIT GUARD
+      // ============================================================
+      const updateSpeedLimitUI = () => {
+        const lim = prefs.speedLimitKmh;
+        document.getElementById("smartLimitVal").textContent = lim > 0 ? `${lim} km/h` : "OFF";
+        document.getElementById("limitBadge").textContent = lim > 0 ? `LIM ${lim}` : "LIM OFF";
+        document.getElementById("tileSpeedAlert").classList.toggle("alert-on", lim > 0);
+      };
+
+      document.getElementById("tileSpeedAlert").addEventListener("click", () => {
+        const steps = [0, 60, 80, 100, 120, 140];
+        const nextIdx = (steps.indexOf(prefs.speedLimitKmh) + 1) % steps.length;
+        prefs.speedLimitKmh = steps[nextIdx];
+        savePrefs();
+        updateSpeedLimitUI();
+        showToast(prefs.speedLimitKmh > 0 ? `Speed Alert set to ${prefs.speedLimitKmh} km/h` : "Speed Alert OFF");
+      });
+
+      const drawSpeedGauge = () => {
+        const info = prepCanvas(speedCanvas);
+        if (!info) return;
+        const { ctx, w, h } = info;
+        ctx.clearRect(0, 0, w, h);
+
+        const isDark = resolveTheme() === "dark";
+        const size = Math.min(w, h);
+        const cx = w / 2;
+        const cy = h / 2 + size * 0.04;
+        const radius = size * 0.42;
+        const stroke = Math.max(9, Math.min(18, size * 0.075));
+
+        const startAngle = (135 * Math.PI) / 180;
+        const endAngle = (405 * Math.PI) / 180;
+        const totalSweep = endAngle - startAngle;
+        const maxKmh = 220;
+        const clamped = Math.max(0, Math.min(maxKmh, displaySpeed));
+        const ratio = clamped / maxKmh;
+        const overLimit = prefs.speedLimitKmh > 0 && clamped >= prefs.speedLimitKmh;
+
+        document.getElementById("speedCard").classList.toggle("overspeed", overLimit);
+        document.getElementById("limitBadge").classList.toggle("limit-warn", overLimit);
+
+        // Scale ticks
+        const tickCount = 22;
+        for (let i = 0; i <= tickCount; i++) {
+          const a = startAngle + (i / tickCount) * totalSweep;
+          const isMajor = i % 2 === 0;
+          const rIn = radius - stroke * 0.85 - (isMajor ? 7 : 4);
+          const rOut = radius - stroke * 0.85;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * rIn, cy + Math.sin(a) * rIn);
+          ctx.lineTo(cx + Math.cos(a) * rOut, cy + Math.sin(a) * rOut);
+          ctx.strokeStyle = isDark ? "rgba(148,163,184,0.30)" : "rgba(71,85,105,0.30)";
+          ctx.lineWidth = isMajor ? 2 : 1.2;
+          ctx.lineCap = "round";
+          ctx.stroke();
+        }
+
+        // Track arc
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.strokeStyle = cssVar("--gauge-track");
+        ctx.lineWidth = stroke;
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        // Active arc
+        let activeColor = cssVar("--accent");
+        if (overLimit || clamped >= 120) activeColor = cssVar("--accent-red");
+        else if (clamped >= 90) activeColor = cssVar("--accent-amber");
+
+        if (ratio > 0.003) {
+          ctx.save();
+          if (isDark) {
+            ctx.shadowColor = activeColor;
+            ctx.shadowBlur = 14;
+          }
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, startAngle, startAngle + ratio * totalSweep);
+          ctx.strokeStyle = activeColor;
+          ctx.lineWidth = stroke;
+          ctx.lineCap = "round";
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.fillStyle = overLimit ? cssVar("--accent-red") : cssVar("--text-primary");
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `800 ${Math.round(size * 0.30)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.fillText(String(Math.round(clamped)), cx, cy - size * 0.03);
+
+        ctx.fillStyle = cssVar("--text-secondary");
+        ctx.font = `700 ${Math.round(size * 0.075)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.fillText("KM/H", cx, cy + size * 0.16);
+      };
+
+      // ============================================================
+      // 6. MYSQL TRIP DATABASE API + OFFLINE SYNC + ORGANIZED TABLE
+      // ============================================================
+      const apiHeaders = () => {
+        const h = { "Content-Type": "application/json" };
+        if (prefs.apiPin) h["X-CarDash-Pin"] = prefs.apiPin;
+        return h;
+      };
+
+      const toMysqlDatetime = (ms) => {
+        const d = new Date(ms);
+        const pad = (n) => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      };
+
+      const setDbBadge = (online, label) => {
+        dbOnline = online;
+        document.getElementById("dbDot").className = online ? "dot live" : "dot warn";
+        document.getElementById("dbLabel").textContent = label;
+      };
+
+      const checkDatabaseAndSyncPending = async () => {
+        try {
+          const res = await fetch(`${prefs.apiEndpoint}?action=status`, { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (data && data.ok) {
+            setDbBadge(true, "MySQL ✓");
+            // Sync any unsynced local trips automatically
+            for (const t of prefs.localTrips) {
+              if (!t.synced) {
+                await pushTripToServer(t, true);
+              }
+            }
+            if (typeof data.total_odo_km === "number" && data.total_odo_km > prefs.totalOdoKm) {
+              prefs.totalOdoKm = data.total_odo_km;
+              savePrefs();
+              renderTripMetrics();
+            }
+            return true;
+          } else {
+            setDbBadge(false, data && data.configured === false ? "Setup DB" : "Local");
+            return false;
+          }
+        } catch (_) {
+          setDbBadge(false, "Local");
+          return false;
+        }
+      };
+
+      const pushTripToServer = async (tripObj, silent = false) => {
+        try {
+          const res = await fetch(`${prefs.apiEndpoint}?action=save_trip`, {
+            method: "POST",
+            headers: apiHeaders(),
+            body: JSON.stringify({ ...tripObj, total_odo_km: prefs.totalOdoKm })
+          });
+          const data = await res.json();
+          if (data && data.ok) {
+            tripObj.synced = true;
+            savePrefs();
+            setDbBadge(true, "MySQL ✓");
+            return true;
+          }
+        } catch (_) {
+          if (!silent) setDbBadge(false, "Local");
+        }
+        return false;
+      };
+
+      const fetchTripsForTable = async () => {
+        try {
+          const res = await fetch(`${prefs.apiEndpoint}?action=trips&limit=250`, { cache: "no-store" });
+          const data = await res.json();
+          if (data && data.ok && Array.isArray(data.trips)) {
+            setDbBadge(true, "MySQL ✓");
+            dbTripsCache = data.trips.map((r) => ({
+              id: r.id,
+              client_uid: r.client_uid,
+              start_time: r.start_time,
+              end_time: r.end_time,
+              from_location: r.from_location,
+              to_location: r.to_location,
+              distance_km: Number(r.distance_km),
+              duration_sec: Number(r.duration_sec),
+              avg_speed_kmh: Number(r.avg_speed_kmh),
+              max_speed_kmh: Number(r.max_speed_kmh),
+              fuel_liters: Number(r.fuel_liters),
+              fuel_cost: Number(r.fuel_cost),
+              notes: r.notes || "",
+              synced: true
+            }));
+            return dbTripsCache;
+          }
+        } catch (_) {}
+        return prefs.localTrips;
+      };
+
+      const deleteTripEverywhere = async (trip) => {
+        prefs.localTrips = prefs.localTrips.filter((t) => t.client_uid !== trip.client_uid);
+        savePrefs();
+        if (dbOnline) {
+          try {
+            await fetch(`${prefs.apiEndpoint}?action=delete_trip`, {
+              method: "POST",
+              headers: apiHeaders(),
+              body: JSON.stringify({ client_uid: trip.client_uid, id: trip.id || 0 })
+            });
+          } catch (_) {}
+        }
+      };
+
+      // Reverse Geocode Current GPS Coordinates to Readable Area/City Name (No API Key!)
+      const reverseGeocodeArea = async (lat, lon, setAsTripStart = false) => {
+        const now = Date.now();
+        if (!setAsTripStart && now - lastGeoLookupMs < 4 * 60 * 1000) return;
+        lastGeoLookupMs = now;
+        try {
+          const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`;
+          const res = await fetch(url);
+          if (!res.ok) return;
+          const d = await res.json();
+          const area = d.locality || d.city || d.principalSubdivision || "Current Area";
+          prefs.currentAreaName = area;
+          document.getElementById("curLocLabel").textContent = area.toUpperCase();
+          if (setAsTripStart || !prefs.tripFromName) {
+            prefs.tripFromName = area;
+            prefs.tripStartLat = lat;
+            prefs.tripStartLon = lon;
+          }
+          savePrefs();
+          renderTripMetrics();
+        } catch (_) {}
+      };
+
+      // ============================================================
+      // 7. TRIP METRICS, FUEL, PARKING & SERVICE TRACKER
+      // ============================================================
+      const haversineKm = (lat1, lon1, lat2, lon2) => {
+        const R = 6371;
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      };
+
+      const bearingToCompass = (deg) => {
+        if (typeof deg !== "number" || Number.isNaN(deg) || deg < 0) return "--";
+        const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+        return `${dirs[Math.round(deg / 45) % 8]} ${Math.round(deg)}°`;
+      };
+
+      const fmtDuration = (sec) => {
+        const s = Math.max(0, Math.floor(sec));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const rem = s % 60;
+        if (h > 0) return `${h}:${String(m).padStart(2, "0")}`;
+        return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+      };
+
+      const fmtShortClock = (ms) => {
+        const d = new Date(ms);
+        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      };
+
+      const renderTripMetrics = () => {
+        const dist = prefs.tripDistKm;
+        const liters = (dist * prefs.fuelLPer100) / 100;
+        const cost = liters * prefs.fuelPricePerL;
+        const avg = prefs.tripElapsedSec >= 5 ? Math.round(dist / (prefs.tripElapsedSec / 3600)) : 0;
+
+        document.getElementById("tripFromLabel").textContent = prefs.tripFromName || prefs.currentAreaName || "Start";
+        document.getElementById("tripToLabel").textContent = prefs.tripToName || prefs.destCity.name;
+        document.getElementById("tripStartStamp").textContent = `Start ${fmtShortClock(prefs.tripStartedAt)}`;
+
+        document.getElementById("tripDistVal").textContent = dist.toFixed(2);
+        document.getElementById("odoDistVal").textContent = prefs.totalOdoKm.toFixed(1);
+        document.getElementById("tripTimeVal").textContent = fmtDuration(prefs.tripElapsedSec);
+        document.getElementById("avgSpeedVal").textContent = String(Math.min(260, avg));
+        document.getElementById("fuelCostVal").textContent = cost.toFixed(0);
+        document.getElementById("fuelCurrUnit").textContent = prefs.fuelCurrency;
+        document.getElementById("maxSpeedVal").textContent = String(Math.round(prefs.tripMaxSpeed));
+
+        // Update Next Service countdown
+        const remService = Math.round(prefs.nextServiceAtKm - prefs.totalOdoKm);
+        const srvEl = document.getElementById("smartServiceVal");
+        if (remService <= 0) {
+          srvEl.textContent = "Service Due!";
+          srvEl.style.color = "var(--accent-red)";
+        } else {
+          srvEl.textContent = `${remService.toLocaleString()} km`;
+          srvEl.style.color = "var(--text-primary)";
+        }
+      };
+
+      const renderParkingTile = () => {
+        const tile = document.getElementById("tileParkCar");
+        const val = document.getElementById("smartParkVal");
+        if (prefs.parkedPin) {
+          tile.classList.add("parked");
+          val.textContent = `Pinned ${fmtShortClock(prefs.parkedPin.time)}`;
+        } else {
+          tile.classList.remove("parked");
+          val.textContent = "Tap to Pin";
+        }
+      };
+
+      // Open Save Trip Confirmation Modal (Allows editing From / To / Notes before saving to MySQL!)
+      const openSaveTripModal = () => {
+        const dist = Number(prefs.tripDistKm.toFixed(2));
+        const dur = Math.floor(prefs.tripElapsedSec);
+        const avg = dur >= 5 ? Math.round(dist / (dur / 3600)) : 0;
+        const liters = Number(((dist * prefs.fuelLPer100) / 100).toFixed(2));
+        const cost = Number((liters * prefs.fuelPricePerL).toFixed(2));
+        const defFrom = prefs.tripFromName || prefs.currentAreaName || "Start";
+        const defTo = prefs.tripToName || prefs.currentAreaName || prefs.destCity.name;
+
+        document.getElementById("modalTitle").textContent = "Save Trip to Database & Start New";
+        setModalWide(false);
+        const body = document.getElementById("modalBody");
+        body.innerHTML = `
+          <div class="form-box">
+            <div class="form-label">From (Origin)</div>
+            <input type="text" id="saveFromInput" class="yt-input" value="${defFrom}" />
+            <div class="form-label">To (Destination)</div>
+            <input type="text" id="saveToInput" class="yt-input" value="${defTo}" />
+            <div class="weather-detail-grid" style="margin-top:2px;">
+              <div class="detail-box"><div class="d-lbl">Distance</div><div class="d-val">${dist.toFixed(2)} km</div></div>
+              <div class="detail-box"><div class="d-lbl">Duration</div><div class="d-val">${fmtDuration(dur)}</div></div>
+              <div class="detail-box"><div class="d-lbl">Avg / Max</div><div class="d-val">${avg} / ${Math.round(prefs.tripMaxSpeed)}</div></div>
+              <div class="detail-box"><div class="d-lbl">Est. Fuel</div><div class="d-val">${liters}L (${cost} ${prefs.fuelCurrency})</div></div>
+            </div>
+            <div class="form-label" style="margin-top:4px;">Trip Notes (Optional)</div>
+            <input type="text" id="saveNotesInput" class="yt-input" placeholder="e.g. Highway, Traffic, Work..." />
+            <div style="display:flex; gap:8px; margin-top:6px;">
+              <button class="primary-btn" id="btnConfirmSaveTrip" style="flex:1;">Save &amp; Start New Trip</button>
+              <button class="secondary-btn" id="btnResetWithoutSave" style="height:36px;">Reset Only</button>
+            </div>
+          </div>
+        `;
+        openModal();
+
+        document.getElementById("btnConfirmSaveTrip").addEventListener("click", async () => {
+          const fromLoc = document.getElementById("saveFromInput").value.trim() || "Start";
+          const toLoc = document.getElementById("saveToInput").value.trim() || "Destination";
+          const notes = document.getElementById("saveNotesInput").value.trim();
+
+          const tripRecord = {
+            client_uid: `trip_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            start_time: toMysqlDatetime(prefs.tripStartedAt),
+            end_time: toMysqlDatetime(Date.now()),
+            from_location: fromLoc,
+            to_location: toLoc,
+            start_lat: prefs.tripStartLat,
+            start_lon: prefs.tripStartLon,
+            end_lat: prefs.lastLat,
+            end_lon: prefs.lastLon,
+            distance_km: dist,
+            duration_sec: dur,
+            avg_speed_kmh: avg,
+            max_speed_kmh: Math.round(prefs.tripMaxSpeed),
+            fuel_liters: liters,
+            fuel_cost: cost,
+            notes,
+            synced: false
+          };
+
+          prefs.localTrips.unshift(tripRecord);
+          if (prefs.localTrips.length > 200) prefs.localTrips.pop();
+
+          // Reset active trip counters (keep Total Odo!)
+          prefs.tripDistKm = 0;
+          prefs.tripElapsedSec = 0;
+          prefs.tripMaxSpeed = 0;
+          prefs.tripStartedAt = Date.now();
+          prefs.tripFromName = prefs.currentAreaName;
+          prefs.tripToName = prefs.destCity.name;
+          prefs.tripStartLat = prefs.lastLat;
+          prefs.tripStartLon = prefs.lastLon;
+          lastGpsFix = null;
+          savePrefs();
+          renderTripMetrics();
+          closeModal();
+
+          const synced = await pushTripToServer(tripRecord);
+          showToast(synced ? "Trip Saved to MySQL Database ✓" : "Trip Saved Locally (Will Sync When Online)");
+        });
+
+        document.getElementById("btnResetWithoutSave").addEventListener("click", () => {
+          prefs.tripDistKm = 0;
+          prefs.tripElapsedSec = 0;
+          prefs.tripMaxSpeed = 0;
+          prefs.tripStartedAt = Date.now();
+          prefs.tripFromName = prefs.currentAreaName;
+          lastGpsFix = null;
+          savePrefs();
+          renderTripMetrics();
+          closeModal();
+          showToast("Current Trip Reset");
+        });
+      };
+
+      // Organized Trips Table Modal (MySQL + Local + Search + CSV Excel Export)
+      const openTripsTableModal = async () => {
+        document.getElementById("modalTitle").textContent = "Trip Logbook Database";
+        setModalWide(true);
+        const body = document.getElementById("modalBody");
+        body.innerHTML = `<div class="guide-box">Loading trips from database...</div>`;
+        openModal();
+
+        const trips = await fetchTripsForTable();
+
+        const renderTable = (filterQuery = "") => {
+          const q = filterQuery.trim().toLowerCase();
+          const filtered = q
+            ? trips.filter((t) =>
+                (t.from_location || "").toLowerCase().includes(q) ||
+                (t.to_location || "").toLowerCase().includes(q) ||
+                (t.notes || "").toLowerCase().includes(q) ||
+                (t.start_time || "").toLowerCase().includes(q)
+              )
+            : trips;
+
+          const totalKm = filtered.reduce((s, t) => s + Number(t.distance_km || 0), 0);
+          const totalSec = filtered.reduce((s, t) => s + Number(t.duration_sec || 0), 0);
+          const totalCost = filtered.reduce((s, t) => s + Number(t.fuel_cost || 0), 0);
+
+          const rowsHtml = filtered.length
+            ? filtered.map((t, i) => `
+                <tr>
+                  <td style="white-space:nowrap;">
+                    <div style="font-weight:700;">${(t.start_time || "").slice(0, 10)}</div>
+                    <div style="font-size:10.5px; color:var(--text-secondary);">${(t.start_time || "").slice(11, 16)} → ${(t.end_time || "").slice(11, 16)}</div>
+                  </td>
+                  <td><strong>${t.from_location || "-"}</strong></td>
+                  <td><strong>${t.to_location || "-"}</strong></td>
+                  <td style="font-weight:800; color:var(--accent);">${Number(t.distance_km).toFixed(2)} km</td>
+                  <td>${fmtDuration(t.duration_sec)}</td>
+                  <td>${t.avg_speed_kmh} / ${t.max_speed_kmh}</td>
+                  <td>${Number(t.fuel_liters).toFixed(1)}L<div style="font-size:10px; color:var(--text-secondary);">${Number(t.fuel_cost).toFixed(0)} ${prefs.fuelCurrency}</div></td>
+                  <td style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${t.notes || "—"}</td>
+                  <td><button class="del-row-btn" data-idx="${i}">✕</button></td>
+                </tr>
+              `).join("")
+            : `<tr><td colspan="9" style="text-align:center; padding:20px; color:var(--text-secondary);">No trips recorded yet. Tap <strong>✓ Save</strong> after a drive to log your first trip!</td></tr>`;
+
+          body.innerHTML = `
+            <div class="kpi-grid">
+              <div class="kpi-box"><div class="k-lbl">Trips</div><div class="k-val">${filtered.length}</div></div>
+              <div class="kpi-box"><div class="k-lbl">Total Dist</div><div class="k-val">${totalKm.toFixed(1)} km</div></div>
+              <div class="kpi-box"><div class="k-lbl">Drive Time</div><div class="k-val">${fmtDuration(totalSec)}</div></div>
+              <div class="kpi-box"><div class="k-lbl">Fuel Cost</div><div class="k-val">${totalCost.toFixed(0)} ${prefs.fuelCurrency}</div></div>
+            </div>
+
+            <div class="table-toolbar">
+              <input type="text" id="tripSearchBox" class="yt-input" value="${filterQuery}" placeholder="Search by From, To, Date, or Notes..." />
+              <button class="primary-btn" id="btnExportCsv">Export CSV</button>
+              <button class="secondary-btn" id="btnSyncDbNow" style="height:36px;">${dbOnline ? "MySQL ✓" : "Sync DB"}</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="trip-table">
+                <thead>
+                  <tr>
+                    <th>Date &amp; Time</th>
+                    <th>From</th>
+                    <th>To</th>
+                    <th>Distance</th>
+                    <th>Duration</th>
+                    <th>Avg / Max</th>
+                    <th>Fuel / Cost</th>
+                    <th>Notes</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          `;
+
+          document.getElementById("tripSearchBox").addEventListener("input", (e) => {
+            renderTable(e.target.value);
+            const inp = document.getElementById("tripSearchBox");
+            if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+          });
+
+          document.getElementById("btnExportCsv").addEventListener("click", () => {
+            if (dbOnline) {
+              window.open(`${prefs.apiEndpoint}?action=export_csv`, "_blank");
+            } else {
+              // Offline CSV client-side download
+              const headers = ["Start Time", "End Time", "From", "To", "Distance (km)", "Duration (min)", "Avg Speed", "Max Speed", "Fuel (L)", "Cost", "Notes"];
+              const csvRows = [headers.join(",")];
+              filtered.forEach((r) => {
+                const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+                csvRows.push([r.start_time, r.end_time, r.from_location, r.to_location, r.distance_km, (r.duration_sec / 60).toFixed(1), r.avg_speed_kmh, r.max_speed_kmh, r.fuel_liters, r.fuel_cost, r.notes].map(esc).join(","));
+              });
+              const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              a.download = `CarDash_Trips_${new Date().toISOString().slice(0, 10)}.csv`;
+              a.click();
+            }
+          });
+
+          document.getElementById("btnSyncDbNow").addEventListener("click", async () => {
+            showToast("Checking cPanel MySQL connection...");
+            const ok = await checkDatabaseAndSyncPending();
+            if (ok) {
+              showToast("Synced with MySQL ✓");
+              openTripsTableModal();
+            } else {
+              showToast("MySQL not configured yet — edit config.php on cPanel");
+            }
+          });
+
+          body.querySelectorAll(".del-row-btn").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const idx = Number(btn.dataset.idx);
+              const target = filtered[idx];
+              if (!target) return;
+              await deleteTripEverywhere(target);
+              const pos = trips.indexOf(target);
+              if (pos >= 0) trips.splice(pos, 1);
+              showToast("Trip deleted");
+              renderTable(filterQuery);
+            });
+          });
+        };
+
+        renderTable("");
+      };
+
+      document.getElementById("btnFinishSaveTrip").addEventListener("click", openSaveTripModal);
+      document.getElementById("btnTripTable").addEventListener("click", openTripsTableModal);
+      document.getElementById("dbPill").addEventListener("click", openTripsTableModal);
+
+      // Edit Route Labels inline
+      document.getElementById("tripRouteBar").addEventListener("click", () => {
+        document.getElementById("modalTitle").textContent = "Edit Active Trip Route";
+        setModalWide(false);
+        const body = document.getElementById("modalBody");
+        body.innerHTML = `
+          <div class="form-box">
+            <div class="form-label">From Location</div>
+            <input type="text" id="editFromInp" class="yt-input" value="${prefs.tripFromName || prefs.currentAreaName}" />
+            <div class="form-label">To Location</div>
+            <input type="text" id="editToInp" class="yt-input" value="${prefs.tripToName || prefs.destCity.name}" />
+            <button class="primary-btn" id="btnSaveRouteLbls">Update Route</button>
+          </div>
+        `;
+        openModal();
+        document.getElementById("btnSaveRouteLbls").addEventListener("click", () => {
+          prefs.tripFromName = document.getElementById("editFromInp").value.trim() || prefs.currentAreaName;
+          prefs.tripToName = document.getElementById("editToInp").value.trim() || prefs.destCity.name;
+          savePrefs();
+          renderTripMetrics();
+          closeModal();
+        });
+      });
+
+      // Fuel Config Modal
+      const openFuelConfigModal = () => {
+        document.getElementById("modalTitle").textContent = "Fuel Consumption & Cost";
+        setModalWide(false);
+        const body = document.getElementById("modalBody");
+        body.innerHTML = `
+          <div class="form-box">
+            <div class="form-label">Car Consumption (Liters per 100 km)</div>
+            <input type="number" step="0.1" id="fuelL100Inp" class="yt-input" value="${prefs.fuelLPer100}" />
+            <div class="form-label">Fuel Price per Liter</div>
+            <input type="number" step="0.25" id="fuelPriceInp" class="yt-input" value="${prefs.fuelPricePerL}" />
+            <div class="form-label">Currency Code</div>
+            <input type="text" id="fuelCurrInp" class="yt-input" value="${prefs.fuelCurrency}" maxlength="6" />
+            <button class="primary-btn" id="btnSaveFuelCfg">Save Fuel Settings</button>
+          </div>
+        `;
+        openModal();
+        document.getElementById("btnSaveFuelCfg").addEventListener("click", () => {
+          const l100 = parseFloat(document.getElementById("fuelL100Inp").value);
+          const pr = parseFloat(document.getElementById("fuelPriceInp").value);
+          const cur = document.getElementById("fuelCurrInp").value.trim().toUpperCase();
+          if (!Number.isNaN(l100) && l100 > 0) prefs.fuelLPer100 = l100;
+          if (!Number.isNaN(pr) && pr >= 0) prefs.fuelPricePerL = pr;
+          if (cur) prefs.fuelCurrency = cur;
+          savePrefs();
+          renderTripMetrics();
+          closeModal();
+          showToast("Fuel calculator updated");
+        });
+      };
+      document.getElementById("fuelBox").addEventListener("click", openFuelConfigModal);
+
+      // Odometer Modal
+      const openOdometerEditModal = () => {
+        document.getElementById("modalTitle").textContent = "Set Total Odometer (km)";
+        setModalWide(false);
+        const body = document.getElementById("modalBody");
+        body.innerHTML = `
+          <div class="form-box">
+            <div class="form-label">Total Cumulative Distance (km)</div>
+            <input type="number" step="0.1" min="0" id="odoInputField" class="yt-input" value="${prefs.totalOdoKm.toFixed(1)}" />
+            <div style="display:flex; gap:8px; margin-top:4px;">
+              <button class="primary-btn" id="btnSaveOdo" style="flex:1;">Save Odometer</button>
+              <button class="secondary-btn" id="btnZeroOdo" style="height:36px;">Reset 0</button>
+            </div>
+          </div>
+        `;
+        openModal();
+        document.getElementById("btnSaveOdo").addEventListener("click", async () => {
+          const val = parseFloat(document.getElementById("odoInputField").value);
+          if (!Number.isNaN(val) && val >= 0) {
+            prefs.totalOdoKm = val;
+            savePrefs();
+            renderTripMetrics();
+            closeModal();
+            showToast(`Total Odometer set to ${val.toFixed(1)} km`);
+            if (dbOnline) {
+              try {
+                await fetch(`${prefs.apiEndpoint}?action=sync_odo`, {
+                  method: "POST", headers: apiHeaders(), body: JSON.stringify({ total_odo_km: val })
+                });
+              } catch (_) {}
+            }
+          }
+        });
+        document.getElementById("btnZeroOdo").addEventListener("click", () => {
+          prefs.totalOdoKm = 0;
+          savePrefs();
+          renderTripMetrics();
+          closeModal();
+        });
+      };
+      document.getElementById("odoBox").addEventListener("click", openOdometerEditModal);
+
+      // Park My Car Modal
+      document.getElementById("tileParkCar").addEventListener("click", () => {
+        document.getElementById("modalTitle").textContent = "Parking GPS Pin";
+        setModalWide(false);
+        const body = document.getElementById("modalBody");
+        const p = prefs.parkedPin;
+        body.innerHTML = `
+          <div class="form-box">
+            ${p ? `
+              <div class="form-label">Car Parked At</div>
+              <div style="font-size:15px; font-weight:800; color:var(--accent-green);">${p.area || "Saved GPS Spot"}</div>
+              <div style="font-size:12px; color:var(--text-secondary);">Time: ${new Date(p.time).toLocaleString()} • (${p.lat.toFixed(5)}, ${p.lon.toFixed(5)})</div>
+              <button class="primary-btn" id="btnNavToCar">Walk to My Car (Google Maps)</button>
+              <div style="display:flex; gap:8px;">
+                <button class="secondary-btn" id="btnUpdateParkPin" style="flex:1; height:34px; justify-content:center;">Update Pin Here</button>
+                <button class="secondary-btn" id="btnClearParkPin" style="height:34px;">Clear</button>
+              </div>
+            ` : `
+              <div class="guide-box">Pin your exact parking spot using GPS so you can walk straight back to your car later.</div>
+              <button class="primary-btn" id="btnUpdateParkPin">Pin Current Parking Location</button>
+            `}
+          </div>
+        `;
+        openModal();
+        const upd = document.getElementById("btnUpdateParkPin");
+        if (upd) {
+          upd.addEventListener("click", () => {
+            prefs.parkedPin = { lat: prefs.lastLat, lon: prefs.lastLon, time: Date.now(), area: prefs.currentAreaName };
+            savePrefs();
+            renderParkingTile();
+            closeModal();
+            showToast(`Parking pinned at ${prefs.currentAreaName}`);
+          });
+        }
+        const nav = document.getElementById("btnNavToCar");
+        if (nav && p) {
+          nav.addEventListener("click", () => {
+            window.open(`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking`, "_blank");
+          });
+        }
+        const clr = document.getElementById("btnClearParkPin");
+        if (clr) {
+          clr.addEventListener("click", () => {
+            prefs.parkedPin = null;
+            savePrefs();
+            renderParkingTile();
+            closeModal();
+            showToast("Parking pin cleared");
+          });
+        }
+      });
+
+      // Next Service / Maintenance Modal
+      document.getElementById("tileService").addEventListener("click", () => {
+        document.getElementById("modalTitle").textContent = "Oil & Maintenance Tracker";
+        setModalWide(false);
+        const body = document.getElementById("modalBody");
+        const rem = Math.round(prefs.nextServiceAtKm - prefs.totalOdoKm);
+        body.innerHTML = `
+          <div class="form-box">
+            <div class="form-label">Current Odometer: ${prefs.totalOdoKm.toFixed(1)} km</div>
+            <div style="font-size:15px; font-weight:800; color:${rem <= 0 ? "var(--accent-red)" : "var(--accent)"};">
+              ${rem <= 0 ? "Maintenance Service Due Now!" : `${rem.toLocaleString()} km remaining until next service`}
+            </div>
+            <div class="form-label" style="margin-top:6px;">Set Next Service Target Odometer (km)</div>
+            <input type="number" step="100" id="serviceTargetInp" class="yt-input" value="${Math.round(prefs.nextServiceAtKm)}" />
+            <div style="display:flex; gap:8px;">
+              <button class="primary-btn" id="btnSaveServiceTarget" style="flex:1;">Save Target</button>
+              <button class="secondary-btn" id="btnAdd5kService" style="height:36px;">+5,000 km</button>
+              <button class="secondary-btn" id="btnAdd10kService" style="height:36px;">+10,000 km</button>
+            </div>
+          </div>
+        `;
+        openModal();
+        document.getElementById("btnSaveServiceTarget").addEventListener("click", () => {
+          const v = parseFloat(document.getElementById("serviceTargetInp").value);
+          if (!Number.isNaN(v) && v >= 0) {
+            prefs.nextServiceAtKm = v;
+            savePrefs();
+            renderTripMetrics();
+            closeModal();
+            showToast("Service target updated");
+          }
+        });
+        document.getElementById("btnAdd5kService").addEventListener("click", () => {
+          prefs.nextServiceAtKm = Math.round(prefs.totalOdoKm + 5000);
+          savePrefs();
+          renderTripMetrics();
+          closeModal();
+          showToast("Next service set +5,000 km from now");
+        });
+        document.getElementById("btnAdd10kService").addEventListener("click", () => {
+          prefs.nextServiceAtKm = Math.round(prefs.totalOdoKm + 10000);
+          savePrefs();
+          renderTripMetrics();
+          closeModal();
+          showToast("Next service set +10,000 km from now");
+        });
+      });
+
+      setInterval(() => {
+        if (currentSpeed >= 3 || demoMode) {
+          prefs.tripElapsedSec += 1;
+          renderTripMetrics();
+          if (prefs.tripElapsedSec % 15 === 0) savePrefs();
+        }
+      }, 1000);
+
+      // ============================================================
+      // 8. CLOCK & ANALOG DIAL
+      // ============================================================
+      const updateDigitalClock = () => {
+        const now = new Date();
+        let hrs = now.getHours();
+        const mins = String(now.getMinutes()).padStart(2, "0");
+        const ampmEl = document.getElementById("digitalAmPm");
+
+        if (prefs.is24Hour) {
+          document.getElementById("digitalTime").textContent = `${String(hrs).padStart(2, "0")}:${mins}`;
+          ampmEl.style.display = "none";
+        } else {
+          const ampm = hrs >= 12 ? "PM" : "AM";
+          hrs = hrs % 12 || 12;
+          document.getElementById("digitalTime").textContent = `${String(hrs).padStart(2, "0")}:${mins}`;
+          ampmEl.textContent = ampm;
+          ampmEl.style.display = "inline";
+        }
+
+        const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        document.getElementById("digitalDate").textContent = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]}`;
+      };
+
+      const drawAnalogClock = () => {
+        if (prefs.clockStyle !== "analog") return;
+        const info = prepCanvas(analogCanvas);
+        if (!info) return;
+        const { ctx, w, h } = info;
+        ctx.clearRect(0, 0, w, h);
+
+        const cx = w / 2;
+        const cy = h / 2;
+        const r = Math.min(cx, cy) - 5;
+        if (r < 12) return;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = cssVar("--divider");
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        for (let i = 0; i < 12; i++) {
+          const a = ((i * 30 - 90) * Math.PI) / 180;
+          const isQ = i % 3 === 0;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * r * (isQ ? 0.76 : 0.85), cy + Math.sin(a) * r * (isQ ? 0.76 : 0.85));
+          ctx.lineTo(cx + Math.cos(a) * r * 0.94, cy + Math.sin(a) * r * 0.94);
+          ctx.strokeStyle = isQ ? cssVar("--text-primary") : cssVar("--text-secondary");
+          ctx.lineWidth = isQ ? 2.2 : 1.2;
+          ctx.lineCap = "round";
+          ctx.stroke();
+        }
+
+        const now = new Date();
+        const sec = now.getSeconds();
+        const min = now.getMinutes();
+        const hr = now.getHours() % 12;
+
+        const drawHand = (deg, len, width, color) => {
+          const a = ((deg - 90) * Math.PI) / 180;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.lineCap = "round";
+          ctx.stroke();
+        };
+
+        drawHand((hr + min / 60) * 30, r * 0.48, 3.4, cssVar("--text-primary"));
+        drawHand((min + sec / 60) * 6, r * 0.72, 2.4, cssVar("--text-secondary"));
+        drawHand(sec * 6, r * 0.80, 1.4, cssVar("--accent"));
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = cssVar("--accent");
+        ctx.fill();
+      };
+
+      const applyClockStyle = () => {
+        const isAnalog = prefs.clockStyle === "analog";
+        document.getElementById("digitalClockWrap").style.display = isAnalog ? "none" : "flex";
+        analogCanvas.style.display = isAnalog ? "block" : "none";
+        if (isAnalog) drawAnalogClock();
+        else updateDigitalClock();
+      };
+
+      document.getElementById("clockCard").addEventListener("click", () => {
+        prefs.clockStyle = prefs.clockStyle === "digital" ? "analog" : "digital";
+        savePrefs();
+        applyClockStyle();
+      });
+
+      setInterval(() => {
+        updateDigitalClock();
+        if (prefs.clockStyle === "analog") drawAnalogClock();
+      }, 1000);
+
+      // ============================================================
+      // 9. DUAL WEATHER ENGINE (CURRENT + DESTINATION CITY)
+      // ============================================================
+      const mapWeatherCode = (code, isDay) => {
+        if (code === 0) return isDay ? "Clear & Sunny" : "Clear Night";
+        if (code === 1 || code === 2) return "Partly Cloudy";
+        if (code === 3) return "Overcast";
+        if (code === 45 || code === 48) return "Foggy";
+        if ([51, 53, 55].includes(code)) return "Light Drizzle";
+        if ([61, 63, 65].includes(code)) return "Rain";
+        if ([71, 73, 75].includes(code)) return "Snow";
+        if ([80, 81, 82].includes(code)) return "Rain Showers";
+        if ([95, 96, 99].includes(code)) return "Thunderstorm";
+        return "Mild Weather";
+      };
+
+      const weatherSvg = (code, isDay) => {
+        if ([61, 63, 65, 80, 81, 82, 51, 53, 55].includes(code)) {
+          return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 13v8M8 13v8M12 15v8M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"></path></svg>';
+        }
+        if ([95, 96, 99].includes(code)) {
+          return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"></path><polyline points="13 11 9 17 15 17 11 23"></polyline></svg>';
+        }
+        if ([1, 2, 3, 45, 48].includes(code)) {
+          return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>';
+        }
+        if (!isDay) {
+          return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+        }
+        return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
+      };
+
+      const degToWindDir = (deg) => {
+        if (typeof deg !== "number" || Number.isNaN(deg)) return "";
+        const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+        return dirs[Math.round(deg / 45) % 8];
+      };
+
+      const fmtIsoClock = (iso) => (!iso || !iso.includes("T")) ? "--:--" : iso.split("T")[1].slice(0, 5);
+
+      const queryOpenMeteo = async (lat, lon) => {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+          `&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m,uv_index,visibility` +
+          `&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max` +
+          `&hourly=temperature_2m,precipitation_probability&forecast_days=1&timezone=auto`;
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const c = data.current || {};
+        const d = data.daily || {};
+        const h = data.hourly || {};
+
+        const curHour = new Date().getHours();
+        const nextHours = [];
+        if (Array.isArray(h.time) && Array.isArray(h.temperature_2m)) {
+          for (let offset = 1; offset <= 4; offset++) {
+            const idx = Math.min(h.time.length - 1, curHour + offset);
+            if (idx >= 0) {
+              nextHours.push({
+                time: fmtIsoClock(h.time[idx]),
+                temp: Math.round(h.temperature_2m[idx]),
+                pop: Math.round((h.precipitation_probability && h.precipitation_probability[idx]) || 0)
+              });
+            }
+          }
+        }
+
+        return {
+          temp: Math.round(c.temperature_2m),
+          feels: Math.round(c.apparent_temperature ?? c.temperature_2m),
+          hum: Math.round(c.relative_humidity_2m ?? 0),
+          wind: Math.round(c.wind_speed_10m ?? 0),
+          windDir: degToWindDir(c.wind_direction_10m),
+          uv: c.uv_index != null ? Number(c.uv_index.toFixed(1)) : null,
+          visKm: c.visibility != null ? Math.round(c.visibility / 1000) : null,
+          code: c.weather_code ?? 0,
+          isDay: c.is_day === 1,
+          desc: mapWeatherCode(c.weather_code ?? 0, c.is_day === 1),
+          high: Array.isArray(d.temperature_2m_max) ? Math.round(d.temperature_2m_max[0]) : null,
+          low: Array.isArray(d.temperature_2m_min) ? Math.round(d.temperature_2m_min[0]) : null,
+          rainChance: Array.isArray(d.precipitation_probability_max) ? Math.round(d.precipitation_probability_max[0]) : 0,
+          sunrise: Array.isArray(d.sunrise) ? fmtIsoClock(d.sunrise[0]) : "--:--",
+          sunset: Array.isArray(d.sunset) ? fmtIsoClock(d.sunset[0]) : "--:--",
+          nextHours
+        };
+      };
+
+      const renderCurrentWeather = (w) => {
+        document.getElementById("curLocLabel").textContent = (prefs.currentAreaName || "CURRENT").toUpperCase();
+        if (!w) return;
+        document.getElementById("curWeatherIcon").innerHTML = weatherSvg(w.code, w.isDay);
+        document.getElementById("curTemp").textContent = `${w.temp}°`;
+        document.getElementById("curCond").textContent = w.desc;
+        document.getElementById("curHL").textContent = `H:${w.high ?? "--"}° L:${w.low ?? "--"}°`;
+        document.getElementById("curFeels").textContent = `${w.feels}°`;
+        document.getElementById("curHum").textContent = `${w.hum}%`;
+        document.getElementById("curWind").textContent = `${w.wind} ${w.windDir || ""}`.trim();
+      };
+
+      const renderDestWeather = (w) => {
+        document.getElementById("destCityName").textContent = prefs.destCity.name;
+        if (!w) return;
+        document.getElementById("destWeatherIcon").innerHTML = weatherSvg(w.code, w.isDay);
+        document.getElementById("destTemp").textContent = `${w.temp}°`;
+        document.getElementById("destCond").textContent = w.desc;
+        document.getElementById("destFeels").textContent = `${w.feels}°`;
+        document.getElementById("destHum").textContent = `${w.hum}%`;
+        document.getElementById("destWind").textContent = `${w.wind} ${w.windDir || ""}`.trim();
+      };
+
+      const fetchCurrentWeather = async (lat, lon, force = false) => {
+        const now = Date.now();
+        if (!force && now - lastCurWeatherFetch < 12 * 60 * 1000) return;
+        lastCurWeatherFetch = now;
+        try {
+          const w = await queryOpenMeteo(lat, lon);
+          if (w) {
+            prefs.cachedWeather = w;
+            savePrefs();
+            renderCurrentWeather(w);
+          }
+        } catch (_) {}
+      };
+
+      const fetchDestWeather = async (force = false) => {
+        const now = Date.now();
+        if (!force && now - lastDestWeatherFetch < 12 * 60 * 1000) return;
+        lastDestWeatherFetch = now;
+        document.getElementById("destCityName").textContent = prefs.destCity.name;
+        try {
+          const w = await queryOpenMeteo(prefs.destCity.lat, prefs.destCity.lon);
+          if (w) {
+            prefs.cachedDestWeather = w;
+            savePrefs();
+            renderDestWeather(w);
+          }
+        } catch (_) {}
+      };
+
+      const openWeatherDetailModal = (title, w, isDest) => {
+        document.getElementById("modalTitle").textContent = title;
+        setModalWide(false);
+        const body = document.getElementById("modalBody");
+        if (!w) {
+          body.innerHTML = `<div class="guide-box">Waiting for internet connection to load live weather.</div>`;
+        } else {
+          const hourlyHtml = (w.nextHours || []).map((hr) => `
+            <div class="hourly-item">
+              <div class="h-time">${hr.time}</div>
+              <div class="h-temp">${hr.temp}°</div>
+              <div class="h-pop">${hr.pop}% rain</div>
+            </div>
+          `).join("");
+
+          body.innerHTML = `
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:4px 2px 8px;">
+              <div>
+                <div style="font-size:32px; font-weight:800; line-height:1;">${w.temp}°C</div>
+                <div style="font-size:13.5px; font-weight:700; color:${isDest ? "var(--accent-dest)" : "var(--accent)"}; margin-top:3px;">${w.desc}</div>
+              </div>
+              <div style="text-align:right; font-size:12.5px; color:var(--text-secondary); font-weight:600;">
+                <div>High ${w.high ?? "--"}° / Low ${w.low ?? "--"}°</div>
+                <div>Rain Chance: ${w.rainChance ?? 0}%</div>
+              </div>
+            </div>
+            <div class="weather-detail-grid">
+              <div class="detail-box"><div class="d-lbl">Feels Like</div><div class="d-val">${w.feels}°C</div></div>
+              <div class="detail-box"><div class="d-lbl">Humidity</div><div class="d-val">${w.hum}%</div></div>
+              <div class="detail-box"><div class="d-lbl">Wind &amp; Dir</div><div class="d-val">${w.wind} km/h ${w.windDir || ""}</div></div>
+              <div class="detail-box"><div class="d-lbl">Visibility</div><div class="d-val">${w.visKm ?? "--"} km</div></div>
+              <div class="detail-box"><div class="d-lbl">UV Index</div><div class="d-val">${w.uv ?? "--"}</div></div>
+              <div class="detail-box"><div class="d-lbl">Sunrise / Sunset</div><div class="d-val" style="font-size:13.5px;">↑${w.sunrise} ↓${w.sunset}</div></div>
+            </div>
+            ${hourlyHtml ? `<div class="form-label" style="margin-top:12px;">Next 4 Hours</div><div class="hourly-strip">${hourlyHtml}</div>` : ""}
+            <div style="display:flex; gap:8px; margin-top:12px;">
+              <button class="primary-btn" id="btnRefreshWeatherModal" style="flex:1;">Refresh Now</button>
+              ${isDest ? `<button class="secondary-btn" id="btnChangeCityFromDetail" style="height:36px;">Change City</button>` : ""}
+            </div>
+          `;
+        }
+        openModal();
+        const refBtn = document.getElementById("btnRefreshWeatherModal");
+        if (refBtn) {
+          refBtn.addEventListener("click", () => {
+            closeModal();
+            showToast("Refreshing weather...");
+            if (isDest) fetchDestWeather(true);
+            else fetchCurrentWeather(prefs.lastLat, prefs.lastLon, true);
+          });
+        }
+        const chgBtn = document.getElementById("btnChangeCityFromDetail");
+        if (chgBtn) chgBtn.addEventListener("click", openDestinationCityPicker);
+      };
+
+      const openDestinationCityPicker = () => {
+        document.getElementById("modalTitle").textContent = "Choose Destination City";
+        setModalWide(false);
+        const body = document.getElementById("modalBody");
+        body.innerHTML = `
+          <div class="form-box">
+            <div class="form-label">Search Any City (Arabic or English)</div>
+            <div class="yt-search-row">
+              <input type="text" id="citySearchInput" class="yt-input" placeholder="e.g. Alexandria, الساحل, Dahab, Dubai..." />
+              <button class="primary-btn" id="btnCitySearchGo">Find</button>
+            </div>
+            <div id="citySearchResults"></div>
+          </div>
+          <div class="form-label" style="margin-top:12px;">Quick Egypt Destinations</div>
+          <div class="city-chip-grid" id="quickCityChips"></div>
+        `;
+
+        const chipsWrap = document.getElementById("quickCityChips");
+        QUICK_CITIES.forEach((city) => {
+          const btn = document.createElement("button");
+          btn.className = `city-chip ${prefs.destCity.name.toLowerCase() === city.name.toLowerCase() ? "active" : ""}`;
+          btn.textContent = city.name;
+          btn.addEventListener("click", () => selectDestinationCity(city.name, city.lat, city.lon));
+          chipsWrap.appendChild(btn);
+        });
+
+        const runCitySearch = async () => {
+          const q = document.getElementById("citySearchInput").value.trim();
+          const resBox = document.getElementById("citySearchResults");
+          if (q.length < 2) { showToast("Type at least 2 letters"); return; }
+          resBox.innerHTML = `<div class="guide-box">Searching "${q}"...</div>`;
+          try {
+            const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en&format=json`;
+            const res = await fetch(url);
+            const data = await res.json();
+            const list = data.results || [];
+            if (!list.length) {
+              resBox.innerHTML = `<div class="guide-box">No cities found for "${q}". Try English spelling.</div>`;
+              return;
+            }
+            resBox.innerHTML = "";
+            list.forEach((item) => {
+              const row = document.createElement("button");
+              row.className = "sheet-row";
+              const sub = [item.admin1, item.country].filter(Boolean).join(", ");
+              row.innerHTML = `<span>${item.name}</span><span class="row-val" style="max-width:48%; overflow:hidden; text-overflow:ellipsis;">${sub}</span>`;
+              row.addEventListener("click", () => selectDestinationCity(item.name, item.latitude, item.longitude));
+              resBox.appendChild(row);
+            });
+          } catch (_) {
+            resBox.innerHTML = `<div class="guide-box">Search unavailable offline. Pick from quick cities below.</div>`;
+          }
+        };
+
+        document.getElementById("btnCitySearchGo").addEventListener("click", runCitySearch);
+        document.getElementById("citySearchInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runCitySearch(); });
+        openModal();
+      };
+
+      const selectDestinationCity = (name, lat, lon) => {
+        prefs.destCity = { name, lat, lon };
+        prefs.tripToName = name;
+        prefs.cachedDestWeather = null;
+        savePrefs();
+        document.getElementById("destCityName").textContent = name;
+        document.getElementById("destCond").textContent = "Updating...";
+        renderTripMetrics();
+        closeModal();
+        showToast(`Destination set to ${name}`);
+        fetchDestWeather(true);
+      };
+
+      document.getElementById("currentWeatherCard").addEventListener("click", () => {
+        openWeatherDetailModal(`Current: ${prefs.currentAreaName}`, prefs.cachedWeather, false);
+      });
+      document.getElementById("destWeatherCard").addEventListener("click", () => {
+        openWeatherDetailModal(`Destination: ${prefs.destCity.name}`, prefs.cachedDestWeather, true);
+      });
+      document.getElementById("btnPickDestCity").addEventListener("click", (e) => {
+        e.stopPropagation();
+        openDestinationCityPicker();
+      });
+
+      // Native Android GPS Bridge Receiver
+      window.onNativeGpsUpdate = (lat, lon, speedKmh, heading, accuracy) => {
+        const dot = document.getElementById("gpsDot");
+        const lbl = document.getElementById("gpsLabel");
+        dot.className = "dot live";
+        lbl.textContent = "GPS";
+        prefs.lastLat = lat;
+        prefs.lastLon = lon;
+        fetchCurrentWeather(lat, lon);
+        reverseGeocodeArea(lat, lon, !prefs.tripFromName);
+
+        if (typeof heading === "number" && !Number.isNaN(heading) && heading >= 0) {
+          document.getElementById("headingVal").textContent = bearingToCompass(heading);
+        }
+
+        if (!demoMode) {
+          const kmh = Math.max(0, Math.round(speedKmh));
+          currentSpeed = kmh < 3 ? 0 : kmh;
+          if (currentSpeed > prefs.tripMaxSpeed) prefs.tripMaxSpeed = currentSpeed;
+          if (prefs.speedLimitKmh > 0 && currentSpeed >= prefs.speedLimitKmh && Date.now() - lastOverspeedBeepMs > 12000) {
+            lastOverspeedBeepMs = Date.now();
+            playOverspeedChime();
+          }
+          if (accuracy <= 65) {
+            if (lastGpsFix) {
+              const deltaKm = haversineKm(lastGpsFix.lat, lastGpsFix.lon, lat, lon);
+              const deltaMeters = deltaKm * 1000;
+              if (deltaMeters >= 5 && deltaMeters <= 1500 && (currentSpeed >= 2 || deltaMeters >= 15)) {
+                prefs.tripDistKm += deltaKm;
+                prefs.totalOdoKm += deltaKm;
+                lastGpsFix = { lat, lon, time: Date.now() };
+                savePrefs();
+              }
+            } else {
+              lastGpsFix = { lat, lon, time: Date.now() };
+            }
+          }
+          renderTripMetrics();
+        }
+      };
+
+      window.onNativeUsbChanged = (connected) => {
+        showToast(connected ? "USB Drive Connected — Tap Music or Video to Load" : "USB Drive Disconnected");
+      };
+
+      // GPS Watcher (Uses Native Android GPS inside APK, Browser Geolocation on iPad/Web)
+      const startGps = () => {
+        if (IS_ANDROID) {
+          document.getElementById("gpsLabel").textContent = "GPS";
+          return;
+        }
+        const dot = document.getElementById("gpsDot");
+        const lbl = document.getElementById("gpsLabel");
+        if (!("geolocation" in navigator)) { lbl.textContent = "No GPS"; return; }
+        navigator.geolocation.watchPosition(
+          (pos) => {
+            dot.className = "dot live";
+            lbl.textContent = "GPS";
+            const { latitude, longitude, speed, heading, accuracy } = pos.coords;
+            prefs.lastLat = latitude;
+            prefs.lastLon = longitude;
+            fetchCurrentWeather(latitude, longitude);
+            reverseGeocodeArea(latitude, longitude, !prefs.tripFromName);
+
+            if (typeof heading === "number" && !Number.isNaN(heading) && heading >= 0) {
+              document.getElementById("headingVal").textContent = bearingToCompass(heading);
+            }
+
+            if (!demoMode) {
+              if (typeof speed === "number" && !Number.isNaN(speed) && speed >= 0) {
+                const kmh = Math.round(speed * 3.6);
+                currentSpeed = kmh < 3 ? 0 : kmh;
+                if (currentSpeed > prefs.tripMaxSpeed) prefs.tripMaxSpeed = currentSpeed;
+                if (prefs.speedLimitKmh > 0 && currentSpeed >= prefs.speedLimitKmh && Date.now() - lastOverspeedBeepMs > 12000) {
+                  lastOverspeedBeepMs = Date.now();
+                  playOverspeedChime();
+                }
+              }
+              if (accuracy <= 55) {
+                if (lastGpsFix) {
+                  const deltaKm = haversineKm(lastGpsFix.lat, lastGpsFix.lon, latitude, longitude);
+                  const deltaMeters = deltaKm * 1000;
+                  if (deltaMeters >= 5 && deltaMeters <= 1500 && (currentSpeed >= 2 || deltaMeters >= 15)) {
+                    prefs.tripDistKm += deltaKm;
+                    prefs.totalOdoKm += deltaKm;
+                    lastGpsFix = { lat: latitude, lon: longitude, time: Date.now() };
+                    savePrefs();
+                  }
+                } else {
+                  lastGpsFix = { lat: latitude, lon: longitude, time: Date.now() };
+                }
+              }
+              renderTripMetrics();
+            }
+          },
+          () => {
+            dot.className = "dot warn";
+            lbl.textContent = window.isSecureContext ? "GPS" : "HTTPS";
+          },
+          { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
+        );
+      };
+
+      document.getElementById("speedCard").addEventListener("click", () => {
+        demoMode = !demoMode;
+        lastDemoTickMs = performance.now();
+        document.getElementById("demoTag").style.display = demoMode ? "inline" : "none";
+        if (!demoMode) currentSpeed = 0;
+        showToast(demoMode ? "Demo Drive: ON (Speed + Trip)" : "Demo Drive: OFF");
+      });
+
+      // ============================================================
+      // 10. SIDEBAR APPS (ZERO CLIPPED LABELS + SPLIT PANE LAUNCH)
+      // ============================================================
+      const appIconSvg = (type, color) => {
+        const s = `stroke="${color}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+        switch (type) {
+          case "play": return `<svg viewBox="0 0 24 24" ${s}><rect x="2" y="5" width="20" height="14" rx="4"></rect><polygon points="10 9 15 12 10 15 10 9" fill="${color}"></polygon></svg>`;
+          case "music": return `<svg viewBox="0 0 24 24" ${s}><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>`;
+          case "disc": return `<svg viewBox="0 0 24 24" ${s}><circle cx="12" cy="12" r="9"></circle><path d="M8 11c2.5-1 5.5-1 8 0M9 14c2-.7 4-.7 6 0"></path></svg>`;
+          case "folder": return `<svg viewBox="0 0 24 24" ${s}><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>`;
+          case "chat": return `<svg viewBox="0 0 24 24" ${s}><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>`;
+          case "calendar": return `<svg viewBox="0 0 24 24" ${s}><rect x="3" y="4" width="18" height="18" rx="3"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`;
+          case "note": return `<svg viewBox="0 0 24 24" ${s}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>`;
+          case "mic": return `<svg viewBox="0 0 24 24" ${s}><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path></svg>`;
+          case "phone": return `<svg viewBox="0 0 24 24" ${s}><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2"></rect></svg>`;
+          case "layers": return `<svg viewBox="0 0 24 24" ${s}><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>`;
+          case "book": return `<svg viewBox="0 0 24 24" ${s}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>`;
+          case "calc": return `<svg viewBox="0 0 24 24" ${s}><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="8" y1="11" x2="10" y2="11"></line><line x1="14" y1="11" x2="16" y2="11"></line><line x1="8" y1="15" x2="10" y2="15"></line><line x1="14" y1="15" x2="16" y2="15"></line></svg>`;
+          case "clock": return `<svg viewBox="0 0 24 24" ${s}><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>`;
+          case "mail": return `<svg viewBox="0 0 24 24" ${s}><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22 6 12 13 2 6"></polyline></svg>`;
+          case "image": return `<svg viewBox="0 0 24 24" ${s}><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>`;
+          case "gear": return `<svg viewBox="0 0 24 24" ${s}><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9"></path></svg>`;
+          default: return `<svg viewBox="0 0 24 24" ${s}><circle cx="12" cy="12" r="9"></circle><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>`;
+        }
+      };
+
+      const getAllAvailableApps = () => [...BUILTIN_APPS, ...prefs.customApps];
+
+      const launchSidebarApp = (app) => {
+        if (!app) return;
+        if (app.launchType === "web" || (app.url && (app.url.startsWith("http://") || app.url.startsWith("https://")))) {
+          window.location.href = app.url;
+          return;
+        }
+        if (app.launchType === "custom_shortcut" && app.shortcutName) {
+          showToast(`Opening ${app.name} in Split Pane...`);
+          window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(app.shortcutName)}`;
+          return;
+        }
+        if (prefs.appLaunchMode === "split_shortcut" && app.id !== "shortcuts") {
+          const scName = (prefs.splitAppShortcutName || "OpenInDash").trim();
+          const targetName = app.appName || app.name;
+          showToast(`Opening ${targetName} in Dashboard Half...`);
+          window.location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(scName)}&input=text&text=${encodeURIComponent(targetName)}`;
+          return;
+        }
+        const url = app.url;
+        if (!url) { showToast(`Set OpenInDash Shortcut for ${app.name}`); return; }
+        const start = Date.now();
+        window.location.href = url;
+        if (app.fallback) {
+          setTimeout(() => {
+            if (document.visibilityState === "visible" && Date.now() - start < 1400) window.location.href = app.fallback;
+          }, 900);
+        }
+      };
+
+      const renderCustomSidebar = () => {
+        const rail = document.getElementById("customAppRail");
+        rail.innerHTML = "";
+
+        if (IS_ANDROID && androidInstalledApps.length) {
+          const selected = Array.isArray(prefs.androidSelectedPkgs) ? prefs.androidSelectedPkgs : [];
+          selected.forEach((pkg) => {
+            const app = androidInstalledApps.find((a) => a.packageName === pkg);
+            if (!app) return;
+            const btn = document.createElement("button");
+            btn.className = "rail-btn";
+            btn.title = app.label;
+            const iconHtml = app.iconBase64
+              ? `<img class="native-app-icon" src="data:image/png;base64,${app.iconBase64}" alt="" />`
+              : appIconSvg("layers", "#00E5FF");
+            btn.innerHTML = `${iconHtml}<span>${app.label}</span>`;
+            btn.addEventListener("click", () => {
+              try { window.AndroidBridge.launchApp(app.packageName); } catch (_) {}
+            });
+            rail.appendChild(btn);
+          });
+          return;
+        }
+
+        const catalog = getAllAvailableApps();
+        prefs.selectedAppIds.forEach((id) => {
+          const app = catalog.find((a) => a.id === id);
+          if (!app) return;
+          const btn = document.createElement("button");
+          btn.className = "rail-btn";
+          btn.title = app.appName || app.name;
+          btn.innerHTML = `${appIconSvg(app.icon, app.color || "#00E5FF")}<span>${app.name}</span>`;
+          btn.addEventListener("click", () => launchSidebarApp(app));
+          rail.appendChild(btn);
+        });
+      };
+
+      document.getElementById("btnMapsSplit").addEventListener("click", () => {
+        if (IS_ANDROID) {
+          try { window.AndroidBridge.startSplitWithGoogleMaps(); } catch (_) {}
+          return;
+        }
+        if (prefs.mapsButtonMode === "shortcut" && prefs.mapsShortcutName.trim()) {
+          const scName = encodeURIComponent(prefs.mapsShortcutName.trim());
+          showToast(`Opening Google Maps in Left Half ("${prefs.mapsShortcutName}")`);
+          window.location.href = `shortcuts://run-shortcut?name=${scName}`;
+        } else {
+          window.location.href = "comgooglemaps://";
+        }
+      });
+
+      const openSplitAppShortcutGuide = () => {
+        document.getElementById("modalTitle").textContent = "Keep Apps in Dashboard Half";
+        setModalWide(false);
+        const body = document.getElementById("modalBody");
+        body.innerHTML = `
+          <div class="guide-box">
+            Create one Apple Shortcut named <span class="code-badge">${prefs.splitAppShortcutName}</span> so <strong>any iPad app</strong> opens strictly inside the right Dashboard half while <strong>Google Maps stays locked on the left</strong>:
+            <ol>
+              <li>Open <strong>Shortcuts</strong> → tap <strong>+</strong> → rename to <span class="code-badge">${prefs.splitAppShortcutName}</span>.</li>
+              <li>Add <strong>If</strong>: <em>If <strong>Shortcut Input</strong> is <strong>YouTube</strong></em> → add <strong>Split Screen Apps</strong> (Left: <strong>Google Maps</strong>, Right: <strong>YouTube</strong>, 1/2 + 1/2).</li>
+              <li>Repeat an <strong>If</strong> block for each favorite app (WhatsApp, Music, Spotify, Files, Calculator, etc.).</li>
+            </ol>
+            <div style="margin-top:12px; display:flex; gap:8px;">
+              <button class="primary-btn" id="btnOpenShortcutsFromGuide" style="flex:1;">Open Shortcuts App</button>
+              <button class="secondary-btn" id="btnBackToAppsModal" style="height:36px;">Back</button>
+            </div>
+          </div>
+        `;
+        openModal();
+        document.getElementById("btnOpenShortcutsFromGuide").addEventListener("click", () => { window.location.href = "shortcuts://"; });
+        document.getElementById("btnBackToAppsModal").addEventListener("click", openEditAppsModal);
+      };
+
+      const openEditAppsModal = () => {
+        if (IS_ANDROID) {
+          loadAndroidInstalledApps();
+          document.getElementById("modalTitle").textContent = "Select Tablet Apps for Sidebar";
+          setModalWide(false);
+          const body = document.getElementById("modalBody");
+          const renderAndroidPicker = (q = "") => {
+            const ql = q.trim().toLowerCase();
+            const list = ql
+              ? androidInstalledApps.filter((a) => a.label.toLowerCase().includes(ql) || a.packageName.toLowerCase().includes(ql))
+              : androidInstalledApps;
+            const selected = Array.isArray(prefs.androidSelectedPkgs) ? prefs.androidSelectedPkgs : [];
+            body.innerHTML = `
+              <div class="form-box" style="margin-bottom:10px;">
+                <input type="text" id="androidAppSearch" class="yt-input" value="${q}" placeholder="Search installed apps..." />
+                <div style="font-size:11px; color:var(--text-secondary);">Tap apps to pin/unpin (${selected.length} selected). Apps open inside the Dashboard half without covering Google Maps.</div>
+              </div>
+              <div class="app-check-grid" id="androidAppGrid"></div>
+            `;
+            const grid = document.getElementById("androidAppGrid");
+            list.forEach((app) => {
+              const isSel = selected.includes(app.packageName);
+              const card = document.createElement("button");
+              card.className = `app-check-card ${isSel ? "checked" : ""}`;
+              const ico = app.iconBase64 ? `<img class="native-pick-icon" src="data:image/png;base64,${app.iconBase64}" alt="" />` : "";
+              card.innerHTML = `<span style="display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;">${ico}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${app.label}</span></span><span>${isSel ? "✓" : "+"}</span>`;
+              card.addEventListener("click", () => {
+                if (!Array.isArray(prefs.androidSelectedPkgs)) prefs.androidSelectedPkgs = [];
+                if (prefs.androidSelectedPkgs.includes(app.packageName)) {
+                  prefs.androidSelectedPkgs = prefs.androidSelectedPkgs.filter((x) => x !== app.packageName);
+                } else {
+                  prefs.androidSelectedPkgs.push(app.packageName);
+                }
+                savePrefs();
+                renderCustomSidebar();
+                renderAndroidPicker(q);
+              });
+              grid.appendChild(card);
+            });
+            const inp = document.getElementById("androidAppSearch");
+            inp.addEventListener("input", (e) => {
+              renderAndroidPicker(e.target.value);
+              const el = document.getElementById("androidAppSearch");
+              if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+            });
+          };
+          renderAndroidPicker("");
+          openModal();
+          return;
+        }
+        document.getElementById("modalTitle").textContent = "Sidebar Apps (Any iPad App)";
+        setModalWide(false);
+        const body = document.getElementById("modalBody");
+        const catalog = getAllAvailableApps();
+        const isSplitMode = prefs.appLaunchMode === "split_shortcut";
+
+        body.innerHTML = `
+          <div class="form-box" style="margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div class="form-label">Launch Mode (Never Covers Maps)</div>
+              <button class="secondary-btn" id="btnShowOpenInDashGuide" style="height:24px; padding:0 8px; font-size:10.5px;">Setup Guide</button>
+            </div>
+            <div class="mode-switch-row">
+              <button class="mode-chip ${isSplitMode ? "active" : ""}" id="modeSplitBtn">Split Pane (${prefs.splitAppShortcutName})</button>
+              <button class="mode-chip ${!isSplitMode ? "active" : ""}" id="modeDirectBtn">Direct URL Scheme</button>
+            </div>
+          </div>
+
+          <div class="form-label" style="margin-bottom:6px;">Select iPad Apps (${prefs.selectedAppIds.length} active)</div>
+          <div class="app-check-grid" id="appCheckGrid"></div>
+
+          <div class="form-box">
+            <div class="form-label">Add ANY Other Installed iPad App</div>
+            <input type="text" id="customAppName" class="yt-input" placeholder="Exact iPad App Name (e.g. Dolby, Zoom, Drive)" />
+            <select id="customLaunchType" class="select-input">
+              <option value="split_shortcut">Open in Dashboard Half via "${prefs.splitAppShortcutName}" (Best)</option>
+              <option value="custom_shortcut">Run Dedicated Shortcut (enter name below)</option>
+              <option value="web">Open Website inside Safari Half (https://...)</option>
+              <option value="direct">Direct URL Scheme (e.g. zoomus://)</option>
+            </select>
+            <input type="text" id="customAppTarget" class="yt-input" placeholder="Optional: Shortcut Name, https:// link, or URL scheme" />
+            <button class="primary-btn" id="btnAddCustomApp">Add App to Sidebar</button>
+          </div>
+        `;
+
+        document.getElementById("modeSplitBtn").addEventListener("click", () => {
+          prefs.appLaunchMode = "split_shortcut";
+          savePrefs();
+          openEditAppsModal();
+        });
+        document.getElementById("modeDirectBtn").addEventListener("click", () => {
+          prefs.appLaunchMode = "direct";
+          savePrefs();
+          openEditAppsModal();
+        });
+        document.getElementById("btnShowOpenInDashGuide").addEventListener("click", openSplitAppShortcutGuide);
+
+        const grid = document.getElementById("appCheckGrid");
+        catalog.forEach((app) => {
+          const isSelected = prefs.selectedAppIds.includes(app.id);
+          const isCustom = app.id.startsWith("custom_");
+          const card = document.createElement("button");
+          card.className = `app-check-card ${isSelected ? "checked" : ""}`;
+          card.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${app.appName || app.name}</span><span>${isSelected ? "✓" : "+"}${isCustom ? " ★" : ""}</span>`;
+          card.addEventListener("click", () => {
+            if (prefs.selectedAppIds.includes(app.id)) prefs.selectedAppIds = prefs.selectedAppIds.filter((x) => x !== app.id);
+            else prefs.selectedAppIds.push(app.id);
+            savePrefs();
+            renderCustomSidebar();
+            openEditAppsModal();
+          });
+          grid.appendChild(card);
+        });
+
+        document.getElementById("btnAddCustomApp").addEventListener("click", () => {
+          const name = document.getElementById("customAppName").value.trim();
+          const launchType = document.getElementById("customLaunchType").value;
+          const target = document.getElementById("customAppTarget").value.trim();
+          if (!name) { showToast("Enter the iPad App Name first"); return; }
+          if ((launchType === "web" || launchType === "direct") && !target) { showToast("Enter the website link or URL scheme"); return; }
+          const newId = "custom_" + Date.now();
+          prefs.customApps.push({
+            id: newId,
+            name: name.slice(0, 10),
+            appName: name,
+            launchType,
+            shortcutName: launchType === "custom_shortcut" ? (target || name) : "",
+            url: (launchType === "web" || launchType === "direct") ? target : "",
+            fallback: "",
+            color: "#00E5FF",
+            icon: launchType === "web" ? "globe" : "layers"
+          });
+          prefs.selectedAppIds.push(newId);
+          savePrefs();
+          renderCustomSidebar();
+          showToast(`Added "${name}" to sidebar`);
+          openEditAppsModal();
+        });
+
+        openModal();
+      };
+
+      document.getElementById("btnEditApps").addEventListener("click", openEditAppsModal);
+
+      // ============================================================
+      // 11. LIVE FM RADIO (Zero Clipped Numbers on Dial!)
+      // ============================================================
+      let dialPhase = 0;
+      const drawRadioDial = () => {
+        const info = prepCanvas(radioCanvas);
+        if (!info) return;
+        const { ctx, w, h } = info;
+        ctx.clearRect(0, 0, w, h);
+
+        const st = radioStations[prefs.stationIdx] || radioStations[0];
+        const freq = st.freq;
+        const centerX = w / 2;
+        const labelY = Math.max(12, h * 0.28);
+        const baseY = h - 4;
+        const maxTickH = Math.max(12, (baseY - labelY - 6) * 0.88);
+        const span = 3.0;
+        const startStep = Math.floor((freq - span / 2) * 10);
+        const endStep = Math.ceil((freq + span / 2) * 10);
+        const isDark = resolveTheme() === "dark";
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.font = `600 ${Math.max(9.5, Math.min(12, h * 0.22))}px -apple-system, BlinkMacSystemFont, sans-serif`;
+
+        for (let step = startStep; step <= endStep; step++) {
+          const f = step / 10;
+          const ratio = (f - freq) / (span / 2);
+          const x = centerX + ratio * (w * 0.46);
+          if (x < 10 || x > w - 10) continue;
+
+          const fade = Math.max(0.22, 1 - Math.abs(ratio) * 0.70);
+          const isMajor = step % 5 === 0;
+          const wave = isPlayingRadio ? (0.72 + 0.28 * Math.sin(dialPhase + step * 0.65)) : 1;
+          const tickH = (isMajor ? maxTickH : maxTickH * 0.54) * wave;
+
+          ctx.globalAlpha = fade;
+          ctx.beginPath();
+          ctx.moveTo(x, baseY);
+          ctx.lineTo(x, baseY - tickH);
+          ctx.strokeStyle = isMajor ? (isDark ? "#94A3B8" : "#475569") : (isDark ? "#334155" : "#94A3B8");
+          ctx.lineWidth = isMajor ? 2.3 : 1.5;
+          ctx.lineCap = "round";
+          ctx.stroke();
+
+          if (isMajor) {
+            ctx.fillStyle = isDark ? "#94A3B8" : "#475569";
+            ctx.fillText(f.toFixed(1), x, labelY);
+          }
+        }
+
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.moveTo(centerX, baseY + 1);
+        ctx.lineTo(centerX, baseY - maxTickH * 1.08);
+        ctx.strokeStyle = cssVar("--accent");
+        ctx.lineWidth = 3.0;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      };
+
+      const renderRadioInfo = (statusText = null) => {
+        const st = radioStations[prefs.stationIdx] || radioStations[0];
+        document.getElementById("radioFreq").textContent = `${st.freq.toFixed(1)} FM`;
+        document.getElementById("radioName").textContent = st.name;
+        if (statusText) document.getElementById("radioStatusBadge").textContent = statusText;
+        drawRadioDial();
+      };
+
+      const playRadioStation = (idx) => {
+        prefs.stationIdx = (idx + radioStations.length) % radioStations.length;
+        savePrefs();
+        triedBackup = false;
+        const st = radioStations[prefs.stationIdx];
+        videoEl.pause();
+        renderRadioInfo("CONNECTING...");
+        audioEl.src = st.url;
+        audioEl.play().then(() => {
+          isPlayingRadio = true;
+          renderRadioInfo(`LIVE FM • ${st.sub}`);
+          updatePlayIcon(true);
+        }).catch(() => tryBackupRadio());
+      };
+
+      const tryBackupRadio = () => {
+        const st = radioStations[prefs.stationIdx];
+        if (!triedBackup && st && st.backup) {
+          triedBackup = true;
+          renderRadioInfo("TRYING BACKUP...");
+          audioEl.src = st.backup;
+          audioEl.play().then(() => {
+            isPlayingRadio = true;
+            renderRadioInfo(`LIVE FM • ${st.sub}`);
+            updatePlayIcon(true);
+          }).catch(() => {
+            isPlayingRadio = false;
+            renderRadioInfo("STREAM UNAVAILABLE • TAP NEXT");
+            updatePlayIcon(false);
+          });
+        } else {
+          isPlayingRadio = false;
+          renderRadioInfo("STREAM UNAVAILABLE • TAP NEXT");
+          updatePlayIcon(false);
+        }
+      };
+
+      const refreshEgyptRadioDirectory = async () => {
+        const mirrors = [
+          "https://de1.api.radio-browser.info/json/stations/bycountrycodeexact/EG?hidebroken=true&order=votes&reverse=true&limit=28",
+          "https://nl1.api.radio-browser.info/json/stations/bycountrycodeexact/EG?hidebroken=true&order=votes&reverse=true&limit=28"
+        ];
+        for (const m of mirrors) {
+          try {
+            const res = await fetch(m);
+            if (!res.ok) continue;
+            const list = await res.json();
+            const map = new Map();
+            radioStations.forEach((s) => map.set(s.name.toLowerCase(), { ...s }));
+
+            for (const obj of list) {
+              if (obj.lastcheckok === 0) continue;
+              const url = (obj.url_resolved || obj.url || "").trim();
+              const codec = (obj.codec || "").toUpperCase();
+              if (!url.startsWith("https://")) continue;
+              if (codec.includes("OGG") || codec.includes("OPUS")) continue;
+
+              const rawName = (obj.name || "").trim();
+              if (!rawName) continue;
+              const lower = rawName.toLowerCase();
+
+              const alreadyExists = Array.from(map.values()).some(
+                (s) => s.url === url || s.backup === url || s.name.toLowerCase() === lower
+              );
+              if (alreadyExists) continue;
+
+              if (map.size < 18) {
+                const freqMatch = rawName.match(/\b(8[7-9]|9\d|10[0-8])\.\d\b/);
+                const freq = freqMatch ? parseFloat(freqMatch[0]) : Number((88.5 + (map.size * 0.9) % 18).toFixed(1));
+                map.set(lower, {
+                  name: rawName.slice(0, 32),
+                  freq,
+                  url,
+                  backup: "",
+                  sub: obj.bitrate ? `Live • ${obj.bitrate}kbps` : "Egypt Live"
+                });
+              }
+            }
+
+            radioStations = Array.from(map.values());
+            if (prefs.stationIdx >= radioStations.length) prefs.stationIdx = 0;
+            if (!isPlayingRadio) renderRadioInfo();
+            break;
+          } catch (_) {}
+        }
+      };
+
+      // ============================================================
+      // 12. MUSIC, VIDEO & TRANSPORT
+      // ============================================================
+      const fmtTime = (sec) => {
+        if (!Number.isFinite(sec) || sec < 0) return "0:00";
+        return `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+      };
+
+      const playMusicTrack = (idx) => {
+        if (!musicFiles.length) return;
+        musicIdx = (idx + musicFiles.length) % musicFiles.length;
+        const item = musicFiles[musicIdx];
+        isPlayingRadio = false;
+        videoEl.pause();
+        document.getElementById("musicBadge").textContent = `TRACK ${musicIdx + 1} / ${musicFiles.length} • FILES / USB-C`;
+        document.getElementById("musicTitle").textContent = item.name;
+        document.getElementById("musicSub").textContent = "Playing locally";
+        document.getElementById("musicProgressWrap").style.display = "flex";
+        audioEl.src = item.url;
+        audioEl.play().then(() => updatePlayIcon(true)).catch(() => updatePlayIcon(false));
+      };
+
+      const playVideoTrack = (idx) => {
+        if (!videoFiles.length) return;
+        videoIdx = (idx + videoFiles.length) % videoFiles.length;
+        const item = videoFiles[videoIdx];
+        isPlayingRadio = false;
+        audioEl.pause();
+        document.getElementById("videoEmpty").style.display = "none";
+        videoEl.style.display = "block";
+        const cap = document.getElementById("videoCaption");
+        cap.style.display = "block";
+        cap.textContent = `${videoIdx + 1}/${videoFiles.length} • ${item.name}`;
+        videoEl.src = item.url;
+        videoEl.play().then(() => updatePlayIcon(true)).catch(() => updatePlayIcon(false));
+      };
+
+      document.getElementById("musicFileInput").addEventListener("change", (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        musicFiles.forEach((f) => URL.revokeObjectURL(f.url));
+        musicFiles = files.map((f) => ({ name: f.name.replace(/\.[^/.]+$/, ""), url: URL.createObjectURL(f) }));
+        switchTab("music");
+        playMusicTrack(0);
+        showToast(`Loaded ${musicFiles.length} audio file(s)`);
+      });
+
+      document.getElementById("videoFileInput").addEventListener("change", (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        videoFiles.forEach((f) => URL.revokeObjectURL(f.url));
+        videoFiles = files.map((f) => ({ name: f.name.replace(/\.[^/.]+$/, ""), url: URL.createObjectURL(f) }));
+        switchTab("video");
+        playVideoTrack(0);
+        showToast(`Loaded ${videoFiles.length} video file(s)`);
+      });
+
+      document.getElementById("btnPickMusic").addEventListener("click", () => document.getElementById("musicFileInput").click());
+      document.getElementById("btnPickVideo").addEventListener("click", () => document.getElementById("videoFileInput").click());
+
+      audioEl.addEventListener("timeupdate", () => {
+        if (activeTab === "music" && !isPlayingRadio && audioEl.duration) {
+          document.getElementById("musicCur").textContent = fmtTime(audioEl.currentTime);
+          document.getElementById("musicDur").textContent = fmtTime(audioEl.duration);
+          document.getElementById("musicSeek").value = String((audioEl.currentTime / audioEl.duration) * 100);
+        }
+      });
+      audioEl.addEventListener("ended", () => { if (!isPlayingRadio && musicFiles.length) playMusicTrack(musicIdx + 1); });
+      audioEl.addEventListener("error", () => { if (activeTab === "radio") tryBackupRadio(); });
+      videoEl.addEventListener("ended", () => { if (videoFiles.length) playVideoTrack(videoIdx + 1); });
+
+      document.getElementById("musicSeek").addEventListener("input", (e) => {
+        if (audioEl.duration && !isPlayingRadio) audioEl.currentTime = (Number(e.target.value) / 100) * audioEl.duration;
+      });
+      document.getElementById("volumeSlider").addEventListener("input", (e) => {
+        const v = Number(e.target.value);
+        audioEl.volume = v;
+        videoEl.volume = v;
+      });
+
+      const updatePlayIcon = (playing) => {
+        document.getElementById("playIcon").innerHTML = playing
+          ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"></path>'
+          : '<path d="M8 5v14l11-7z"></path>';
+      };
+
+      const switchTab = (tab) => {
+        activeTab = tab;
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+        document.querySelectorAll(".media-pane").forEach((p) => p.classList.toggle("active", p.id === `pane-${tab}`));
+        if (tab === "radio") { renderRadioInfo(); updatePlayIcon(isPlayingRadio && !audioEl.paused); }
+        else if (tab === "music") updatePlayIcon(!isPlayingRadio && !audioEl.paused && musicFiles.length > 0);
+        else if (tab === "video") updatePlayIcon(!videoEl.paused && videoFiles.length > 0);
+      };
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+      document.getElementById("btnPlayPause").addEventListener("click", () => {
+        if (activeTab === "radio") {
+          if (isPlayingRadio && !audioEl.paused) {
+            audioEl.pause();
+            isPlayingRadio = false;
+            renderRadioInfo("LIVE FM • PAUSED");
+            updatePlayIcon(false);
+          } else playRadioStation(prefs.stationIdx);
+        } else if (activeTab === "music") {
+          if (!musicFiles.length) document.getElementById("musicFileInput").click();
+          else if (audioEl.paused || isPlayingRadio) playMusicTrack(musicIdx);
+          else { audioEl.pause(); updatePlayIcon(false); }
+        } else if (activeTab === "video") {
+          if (!videoFiles.length) document.getElementById("videoFileInput").click();
+          else if (videoEl.paused) videoEl.play().then(() => updatePlayIcon(true));
+          else { videoEl.pause(); updatePlayIcon(false); }
+        } else if (activeTab === "youtube") {
+          launchSidebarApp(BUILTIN_APPS.find((a) => a.id === "youtube"));
+        }
+      });
+
+      document.getElementById("btnNext").addEventListener("click", () => {
+        if (activeTab === "radio") playRadioStation(prefs.stationIdx + 1);
+        else if (activeTab === "music" && musicFiles.length) playMusicTrack(musicIdx + 1);
+        else if (activeTab === "video" && videoFiles.length) playVideoTrack(videoIdx + 1);
+      });
+
+      document.getElementById("btnPrev").addEventListener("click", () => {
+        if (activeTab === "radio") playRadioStation(prefs.stationIdx - 1);
+        else if (activeTab === "music" && musicFiles.length) playMusicTrack(musicIdx - 1);
+        else if (activeTab === "video" && videoFiles.length) playVideoTrack(videoIdx - 1);
+      });
+
+      const openStationsModal = () => {
+        document.getElementById("modalTitle").textContent = "Egypt FM Radio Stations";
+        setModalWide(false);
+        const body = document.getElementById("modalBody");
+        body.innerHTML = "";
+        radioStations.forEach((st, idx) => {
+          const btn = document.createElement("button");
+          btn.className = `sheet-row ${idx === prefs.stationIdx ? "selected" : ""}`;
+          btn.innerHTML = `<span>${st.name}</span><span class="row-val">${st.freq.toFixed(1)} FM</span>`;
+          btn.addEventListener("click", () => { closeModal(); switchTab("radio"); playRadioStation(idx); });
+          body.appendChild(btn);
+        });
+        openModal();
+      };
+
+      const openLocalListModal = (isVideo) => {
+        const list = isVideo ? videoFiles : musicFiles;
+        const cur = isVideo ? videoIdx : musicIdx;
+        if (!list.length) { document.getElementById(isVideo ? "videoFileInput" : "musicFileInput").click(); return; }
+        document.getElementById("modalTitle").textContent = isVideo ? "Video Playlist" : "Music Playlist";
+        setModalWide(false);
+        const body = document.getElementById("modalBody");
+        body.innerHTML = "";
+
+        const addMore = document.createElement("button");
+        addMore.className = "primary-btn";
+        addMore.style.width = "100%";
+        addMore.style.marginBottom = "10px";
+        addMore.textContent = "Load Different Files / USB-C";
+        addMore.addEventListener("click", () => { closeModal(); document.getElementById(isVideo ? "videoFileInput" : "musicFileInput").click(); });
+        body.appendChild(addMore);
+
+        list.forEach((item, idx) => {
+          const btn = document.createElement("button");
+          btn.className = `sheet-row ${idx === cur ? "selected" : ""}`;
+          btn.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${idx + 1}. ${item.name}</span>`;
+          btn.addEventListener("click", () => { closeModal(); if (isVideo) playVideoTrack(idx); else playMusicTrack(idx); });
+          body.appendChild(btn);
+        });
+        openModal();
+      };
+
+      document.getElementById("btnStationList").addEventListener("click", openStationsModal);
+      document.getElementById("btnListOrFiles").addEventListener("click", () => {
+        if (activeTab === "radio") openStationsModal();
+        else if (activeTab === "music") openLocalListModal(false);
+        else if (activeTab === "video") openLocalListModal(true);
+      });
+
+      const launchYouTube = (query = "") => {
+        const q = query.trim();
+        if (IS_ANDROID && !q) {
+          try { window.AndroidBridge.launchApp("com.google.android.youtube"); } catch (_) {}
+          return;
+        }
+        if (q) window.location.href = `https://m.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+        else launchSidebarApp(BUILTIN_APPS.find((a) => a.id === "youtube"));
+      };
+      document.getElementById("btnYtSearch").addEventListener("click", () => launchYouTube(document.getElementById("ytQuery").value));
+      document.getElementById("btnOpenYtApp").addEventListener("click", () => launchYouTube(""));
+
+      // ============================================================
+      // 13. SETTINGS MODAL
+      // ============================================================
+      const modalBackdrop = document.getElementById("modalBackdrop");
+      const modalSheet = document.getElementById("modalSheet");
+      const setModalWide = (wide) => modalSheet.classList.toggle("wide", !!wide);
+      const openModal = () => modalBackdrop.classList.add("open");
+      const closeModal = () => modalBackdrop.classList.remove("open");
+
+      document.getElementById("btnCloseModal").addEventListener("click", closeModal);
+      modalBackdrop.addEventListener("click", (e) => { if (e.target === modalBackdrop) closeModal(); });
+
+      const openShortcutsConfigModal = () => {
+        document.getElementById("modalTitle").textContent = "Split-View & cPanel API Config";
+        setModalWide(false);
+        const body = document.getElementById("modalBody");
+        body.innerHTML = `
+          <div class="form-box" style="margin-bottom:10px;">
+            <div class="form-label">Maps Button Shortcut (Left Half)</div>
+            <input type="text" id="scMapsInput" class="yt-input" value="${prefs.mapsShortcutName}" placeholder="Car Mode" />
+            <div class="form-label">Sidebar Apps Shortcut (Right Half)</div>
+            <input type="text" id="scAppsInput" class="yt-input" value="${prefs.splitAppShortcutName}" placeholder="OpenInDash" />
+            <div class="form-label">cPanel MySQL API URL</div>
+            <input type="text" id="apiEndpointInp" class="yt-input" value="${prefs.apiEndpoint}" placeholder="api.php" />
+            <div class="form-label">API PIN (Optional, matches config.php)</div>
+            <input type="password" id="apiPinInp" class="yt-input" value="${prefs.apiPin}" placeholder="Leave blank if no PIN" />
+            <button class="primary-btn" id="btnSaveScConfig">Save &amp; Test MySQL</button>
+          </div>
+          <button class="secondary-btn" id="btnOpenGuideFromCfg" style="width:100%; height:36px; justify-content:center;">View OpenInDash Setup Guide</button>
+        `;
+        openModal();
+        document.getElementById("btnSaveScConfig").addEventListener("click", async () => {
+          const m = document.getElementById("scMapsInput").value.trim();
+          const a = document.getElementById("scAppsInput").value.trim();
+          const ep = document.getElementById("apiEndpointInp").value.trim();
+          const pin = document.getElementById("apiPinInp").value.trim();
+          if (m) prefs.mapsShortcutName = m;
+          if (a) prefs.splitAppShortcutName = a;
+          if (ep) prefs.apiEndpoint = ep;
+          prefs.apiPin = pin;
+          savePrefs();
+          closeModal();
+          const ok = await checkDatabaseAndSyncPending();
+          showToast(ok ? "Saved & MySQL Connected ✓" : "Saved (Running in Local Mode)");
+        });
+        document.getElementById("btnOpenGuideFromCfg").addEventListener("click", openSplitAppShortcutGuide);
+      };
+
+      const openSettingsModal = () => {
+        document.getElementById("modalTitle").textContent = "CarDash Ultra v5 — Settings";
+        setModalWide(false);
+        const body = document.getElementById("modalBody");
+        const themeNames = { auto: "Auto (iPadOS Sync)", dark: "Night Mode", light: "Day Mode" };
+
+        body.innerHTML = `
+          <button class="sheet-row" id="setTripsTableRow"><span>Trip Logbook Table (${dbOnline ? "MySQL" : "Local"})</span><span class="row-val">Open →</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setThemeRow"><span>Theme Mode</span><span class="row-val">${themeNames[prefs.themeMode]}</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setDestCityRow"><span>Destination Weather City</span><span class="row-val">${prefs.destCity.name} →</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setAppsRow"><span>Sidebar Apps (${prefs.appLaunchMode === "split_shortcut" ? "Split Pane" : "Direct"})</span><span class="row-val">${prefs.selectedAppIds.length} Apps →</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setFuelRow"><span>Fuel Calculator (${prefs.fuelLPer100}L/100km)</span><span class="row-val">${prefs.fuelPricePerL} ${prefs.fuelCurrency} →</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setOdoRow"><span>Set Total Odometer</span><span class="row-val">${prefs.totalOdoKm.toFixed(1)} km</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setScCfgRow"><span>${IS_ANDROID ? "cPanel MySQL API Config" : "Shortcuts &amp; cPanel MySQL Config"}</span><span class="row-val">Edit →</span></button>
+          ${IS_ANDROID ? '<div class="sheet-sep"></div><button class="sheet-row" id="setAndroidAccessRow"><span>Auto Split-Screen &amp; ⌂ Dash Button</span><span class="row-val">Accessibility →</span></button>' : ''}
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setClockStyleRow"><span>Clock Style</span><span class="row-val">${prefs.clockStyle === "digital" ? "Digital" : "Analog"}</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setTimeFmtRow"><span>Time Format</span><span class="row-val">${prefs.is24Hour ? "24-Hour" : "12-Hour"}</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setDemoRow"><span>Demo Drive (Speed + Trip)</span><span class="row-val">${demoMode ? "ON" : "OFF"}</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setRefreshRadioRow"><span>Refresh Live Egypt FM List</span><span class="row-val">Sync</span></button>
+        `;
+
+        document.getElementById("setTripsTableRow").addEventListener("click", openTripsTableModal);
+        document.getElementById("setThemeRow").addEventListener("click", () => {
+          const order = ["auto", "dark", "light"];
+          prefs.themeMode = order[(order.indexOf(prefs.themeMode) + 1) % order.length];
+          savePrefs();
+          applyTheme();
+          openSettingsModal();
+        });
+        document.getElementById("setDestCityRow").addEventListener("click", openDestinationCityPicker);
+        document.getElementById("setAppsRow").addEventListener("click", openEditAppsModal);
+        document.getElementById("setFuelRow").addEventListener("click", openFuelConfigModal);
+        document.getElementById("setOdoRow").addEventListener("click", openOdometerEditModal);
+        document.getElementById("setScCfgRow").addEventListener("click", openShortcutsConfigModal);
+        const accBtn = document.getElementById("setAndroidAccessRow");
+        if (accBtn) accBtn.addEventListener("click", () => { try { window.AndroidBridge.openAccessibilitySettings(); } catch (_) {} });
+        document.getElementById("setClockStyleRow").addEventListener("click", () => {
+          prefs.clockStyle = prefs.clockStyle === "digital" ? "analog" : "digital";
+          savePrefs();
+          applyClockStyle();
+          openSettingsModal();
+        });
+        document.getElementById("setTimeFmtRow").addEventListener("click", () => {
+          prefs.is24Hour = !prefs.is24Hour;
+          savePrefs();
+          updateDigitalClock();
+          openSettingsModal();
+        });
+        document.getElementById("setDemoRow").addEventListener("click", () => {
+          demoMode = !demoMode;
+          lastDemoTickMs = performance.now();
+          document.getElementById("demoTag").style.display = demoMode ? "inline" : "none";
+          if (!demoMode) currentSpeed = 0;
+          openSettingsModal();
+        });
+        document.getElementById("setRefreshRadioRow").addEventListener("click", () => {
+          closeModal();
+          showToast("Syncing live FM stations...");
+          refreshEgyptRadioDirectory();
+        });
+
+        openModal();
+      };
+
+      document.getElementById("btnSettings").addEventListener("click", openSettingsModal);
+
+      // ============================================================
+      // 14. ANIMATION LOOP & BOOT
+      // ============================================================
+      const tick = (nowMs) => {
+        if (demoMode) {
+          const dtSec = Math.min(0.2, (nowMs - lastDemoTickMs) / 1000);
+          lastDemoTickMs = nowMs;
+          demoPhase += 0.022;
+          currentSpeed = Math.max(0, Math.round(62 + 52 * Math.sin(demoPhase) + 16 * Math.sin(demoPhase * 2.1)));
+          if (currentSpeed > prefs.tripMaxSpeed) prefs.tripMaxSpeed = currentSpeed;
+          const incKm = (currentSpeed / 3600) * dtSec;
+          prefs.tripDistKm += incKm;
+          prefs.totalOdoKm += incKm;
+          renderTripMetrics();
+        }
+
+        const diff = currentSpeed - displaySpeed;
+        if (Math.abs(diff) > 0.08) {
+          displaySpeed += diff * 0.14;
+          drawSpeedGauge();
+        } else if (displaySpeed !== currentSpeed) {
+          displaySpeed = currentSpeed;
+          drawSpeedGauge();
+        }
+
+        if (isPlayingRadio && activeTab === "radio") {
+          dialPhase += 0.14;
+          drawRadioDial();
+        }
+
+        requestAnimationFrame(tick);
+      };
+
+      window.addEventListener("resize", () => {
+        drawSpeedGauge();
+        drawAnalogClock();
+        drawRadioDial();
+      });
+      window.addEventListener("orientationchange", () => {
+        setTimeout(() => {
+          drawSpeedGauge();
+          drawAnalogClock();
+          drawRadioDial();
+        }, 180);
+      });
+
+      // Boot
+      applyTheme();
+      applyDimmer();
+      applyClockStyle();
+      updateDigitalClock();
+      updateSpeedLimitUI();
+      renderTripMetrics();
+      renderParkingTile();
+      renderCustomSidebar();
+      renderRadioInfo("LIVE FM • READY");
+      if (prefs.cachedWeather) renderCurrentWeather(prefs.cachedWeather);
+      renderDestWeather(prefs.cachedDestWeather);
+      fetchCurrentWeather(prefs.lastLat, prefs.lastLon, true);
+      fetchDestWeather(true);
+      reverseGeocodeArea(prefs.lastLat, prefs.lastLon, !prefs.tripFromName);
+      checkDatabaseAndSyncPending();
+      startGps();
+      refreshEgyptRadioDirectory();
+      requestWakeLock();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

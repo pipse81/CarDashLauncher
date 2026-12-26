@@ -63,7 +63,6 @@ class CarSplitAccessibilityService : AccessibilityService() {
     private var keepAwakeEnabled: Boolean = true
     private var carSessionActive: Boolean = false
 
-    // State machine for reliable Split-Screen on 2GB RAM tablets
     private var awaitingMapsWindowForSplit = false
     private var splitCallback: ((Boolean) -> Unit)? = null
     private var mapsTimeoutRunnable: Runnable? = null
@@ -72,35 +71,24 @@ class CarSplitAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
-
-        val prefs = getSharedPreferences("car_dash_prefs", MODE_PRIVATE)
-        keepAwakeEnabled = prefs.getBoolean("keep_screen_awake", true)
-        isDayTheme = prefs.getInt("theme_mode", 0) == 1
-
-        if (keepAwakeEnabled) {
-            updateKeepAwakeOverlay(true)
-        }
+        updateKeepAwakeOverlay(true)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null || event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
 
-        // 1. If we're waiting for Google Maps to finish loading so we can split it reliably:
         if (awaitingMapsWindowForSplit && pkg == MAPS_PKG) {
             awaitingMapsWindowForSplit = false
             mapsTimeoutRunnable?.let { handler.removeCallbacks(it) }
-            // Wait 450ms for Maps window to finish rendering, then split & dock CarDash on right
             handler.postDelayed({ executeToggleAndDockCarDash() }, 450L)
         }
 
-        // 2. Show/Hide the sleek floating '⌂ Dash' button when user opens Settings/FM/YouTube
         if (pkg == packageName) {
             carSessionActive = true
             isCarDashVisible = true
             refreshReturnPillVisibility()
         } else if (carSessionActive && pkg != "com.android.systemui" && pkg != MAPS_PKG) {
-            // Another app (Settings, FM Radio, YouTube, etc.) was opened from CarDash
             refreshReturnPillVisibility()
         }
     }
@@ -118,7 +106,6 @@ class CarSplitAccessibilityService : AccessibilityService() {
         if (instance === this) instance = null
     }
 
-    // === 1. Smart Event-Driven Split-Screen Sequence (Fixes Maps staying Fullscreen on 2GB RAM) ===
     private fun beginSmartSplitSequence(onComplete: (Boolean) -> Unit) {
         val mapsIntent = packageManager.getLaunchIntentForPackage(MAPS_PKG)
         if (mapsIntent == null) {
@@ -140,7 +127,6 @@ class CarSplitAccessibilityService : AccessibilityService() {
             return
         }
 
-        // Fallback timeout (2.4s) in case Maps was already active and didn't fire a new window event
         val fallback = Runnable {
             if (awaitingMapsWindowForSplit) {
                 awaitingMapsWindowForSplit = false
@@ -159,11 +145,8 @@ class CarSplitAccessibilityService : AccessibilityService() {
             return
         }
 
-        // Launch CarDash Pro into the adjacent right pane after split-screen opens
         handler.postDelayed({
             launchCarDashAdjacent()
-
-            // Verify after 900ms: if CarDash didn't dock into split-screen on a slow 2GB RAM boot, retry once
             handler.postDelayed({
                 if (!isCarDashInSplitMode) {
                     launchCarDashAdjacent()
@@ -203,7 +186,6 @@ class CarSplitAccessibilityService : AccessibilityService() {
         }
     }
 
-    // === 2. Permanent Keep-Screen-Awake Overlay (Works even when Maps or Settings has focus!) ===
     private fun updateKeepAwakeOverlay(enabled: Boolean) {
         keepAwakeEnabled = enabled
         handler.post {
@@ -231,7 +213,6 @@ class CarSplitAccessibilityService : AccessibilityService() {
         }
     }
 
-    // === 3. Sleek Floating '⌂ Dash' Return Button (Appears ONLY when inside Settings/Apps!) ===
     private fun refreshReturnPillVisibility() {
         handler.post {
             val shouldShow = carSessionActive && !isCarDashVisible
@@ -293,11 +274,11 @@ class CarSplitAccessibilityService : AccessibilityService() {
         val bg = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = 18f * d
-            setColor(Color.parseColor(if (isDayTheme) "#EE0369A1" else "#EE00E5FF"))
-            setStroke((1.5f * d).toInt(), Color.parseColor(if (isDayTheme) "#FFFFFF" else "#090D16"))
+            setColor(Color.parseColor(if (isDayTheme) "#EE0284C7" else "#EE00E5FF"))
+            setStroke((1.5f * d).toInt(), Color.parseColor(if (isDayTheme) "#FFFFFF" else "#060912"))
         }
         pill.background = bg
-        pill.setTextColor(Color.parseColor(if (isDayTheme) "#FFFFFF" else "#090D16"))
+        pill.setTextColor(Color.parseColor(if (isDayTheme) "#FFFFFF" else "#060912"))
     }
 
     private fun removeViewSafe(view: View?) {
