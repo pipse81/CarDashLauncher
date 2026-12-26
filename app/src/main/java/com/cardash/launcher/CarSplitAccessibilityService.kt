@@ -71,7 +71,9 @@ class CarSplitAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
-        updateKeepAwakeOverlay(true)
+        val prefs = getSharedPreferences("car_dash_prefs", MODE_PRIVATE)
+        keepAwakeEnabled = prefs.getBoolean("keep_screen_awake", true)
+        if (keepAwakeEnabled) updateKeepAwakeOverlay(true)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {

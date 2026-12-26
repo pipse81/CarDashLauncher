@@ -1,6 +1,6 @@
 @echo off
 echo =========================================================
-echo   CarDash Pro v8 - Split-Screen + Awake + Dark Maps Setup
+echo   CarDash Ultra v9 - Split-Screen + Awake + Dark Maps Setup
 echo =========================================================
 adb devices
 echo.

@@ -152,9 +152,29 @@
     }
     .dimmer-veil.active { opacity: 1; }
 
-        /* Android Native WebView Shell Overrides */
+        /* === Android Native Hybrid Shell Enhancements === */
     html.is-android .top-bar {
       padding: 0 10px !important;
+    }
+    .segmented-tabs.has-usb {
+      grid-template-columns: 1fr 1fr 1fr 1fr auto;
+    }
+    .tab-btn.usb-pill {
+      padding: 0 9px;
+      font-size: clamp(10px, 1.7cqi, 12px);
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      color: var(--text-secondary);
+    }
+    .tab-btn.usb-pill.usb-connected {
+      border-color: var(--accent-green);
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--accent-green);
+    }
+    .tab-btn.usb-pill.usb-only {
+      border-color: var(--accent);
+      background: var(--pill-active-bg);
+      color: var(--accent);
     }
     .rail-btn img.native-app-icon {
       width: clamp(22px, 3vmin, 28px);
@@ -169,6 +189,12 @@
       height: 22px;
       border-radius: 5px;
       object-fit: contain;
+      flex-shrink: 0;
+    }
+    .radio-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
       flex-shrink: 0;
     }
 
@@ -1867,18 +1893,22 @@
 
         <!-- ROW C: Unified Media Center -->
         <section class="glass-card media-card">
-          <div class="segmented-tabs">
+          <div class="segmented-tabs" id="mediaSegmentedTabs">
             <button class="tab-btn active" data-tab="radio">Radio</button>
             <button class="tab-btn" data-tab="music">Music</button>
             <button class="tab-btn" data-tab="video">Video</button>
             <button class="tab-btn" data-tab="youtube">YouTube</button>
+            <button class="tab-btn usb-pill" id="btnUsbToggle" style="display:none;" title="Filter USB / Internal Media">USB ○</button>
           </div>
 
           <div class="media-stage">
             <div class="media-pane active" id="pane-radio">
               <div class="radio-header">
                 <span class="radio-badge" id="radioStatusBadge">LIVE FM • READY</span>
-                <button class="secondary-btn" id="btnStationList" style="height:23px; padding:0 9px; font-size:10.5px;">Stations</button>
+                <div class="radio-header-actions">
+                  <button class="secondary-btn" id="btnOfflineFm" style="display:none; height:23px; padding:0 8px; font-size:10px;">Offline FM</button>
+                  <button class="secondary-btn" id="btnStationList" style="height:23px; padding:0 9px; font-size:10.5px;">Stations</button>
+                </div>
               </div>
               <div class="radio-main-row">
                 <div class="radio-freq" id="radioFreq">98.2 FM</div>
@@ -2249,12 +2279,39 @@
       const IS_ANDROID = typeof window.AndroidBridge !== "undefined";
       if (IS_ANDROID) {
         htmlEl.classList.add("is-android");
-        // If migrated from older local prefs with relative "api.php", point to cPanel HTTPS API automatically
+        document.getElementById("mediaSegmentedTabs").classList.add("has-usb");
+        document.getElementById("btnUsbToggle").style.display = "inline-flex";
+        document.getElementById("btnOfflineFm").style.display = "inline-flex";
         if (prefs.apiEndpoint === "api.php") {
           prefs.apiEndpoint = "https://car.crownfoodsco.com/api.php";
         }
       }
+
       let androidInstalledApps = [];
+      let nativeUsbConnected = false;
+      let nativeUsbOnly = false;
+      let nativeMediaPlaying = false;
+      let nativeMediaMode = "radio"; // "radio" | "music" | "video"
+      let nativeDurationSec = 0;
+      let nativeCurrentSec = 0;
+      let nativeHasVideo = false;
+      let nativeConfig = {
+        autoSplit: true,
+        autoPlayOnStart: true,
+        autoPlayUsb: true,
+        keepAwake: true,
+        autoBrightness: false,
+        accessibilityEnabled: false
+      };
+
+      const refreshNativeConfig = () => {
+        if (!IS_ANDROID) return;
+        try {
+          const parsed = JSON.parse(window.AndroidBridge.getNativeConfigJson() || "{}");
+          nativeConfig = { ...nativeConfig, ...parsed };
+        } catch (_) {}
+      };
+
       const loadAndroidInstalledApps = () => {
         if (!IS_ANDROID) return;
         try {
@@ -2262,7 +2319,6 @@
           const parsed = JSON.parse(raw || "[]");
           if (Array.isArray(parsed)) {
             androidInstalledApps = parsed;
-            // First-run default Android sidebar selection (auto-pick popular car apps installed on tablet)
             if (!prefs.androidAppsInitialized && androidInstalledApps.length) {
               const preferredKeywords = ["youtube", "fmradio", "radio", "music", "whatsapp", "files", "calc", "ayah", "quran", "settings"];
               const picked = [];
@@ -2290,6 +2346,44 @@
           }
         } catch (_) {}
       };
+
+      const syncNativeVideoRect = () => {
+        if (!IS_ANDROID) return;
+        const modalOpen = document.getElementById("modalBackdrop").classList.contains("open");
+        const shouldShow = (activeTab === "video") && nativeHasVideo && !modalOpen;
+        if (!shouldShow) {
+          try { window.AndroidBridge.updateVideoSurface(0, 0, 0, 0, false); } catch (_) {}
+          return;
+        }
+        const pane = document.getElementById("pane-video");
+        const r = pane.getBoundingClientRect();
+        if (r.width > 30 && r.height > 30) {
+          try {
+            window.AndroidBridge.updateVideoSurface(
+              Math.round(r.left),
+              Math.round(r.top),
+              Math.round(r.width),
+              Math.round(r.height),
+              true
+            );
+          } catch (_) {}
+        }
+      };
+
+      const updateUsbPillUI = () => {
+        if (!IS_ANDROID) return;
+        const btn = document.getElementById("btnUsbToggle");
+        btn.classList.toggle("usb-connected", nativeUsbConnected && !nativeUsbOnly);
+        btn.classList.toggle("usb-only", nativeUsbConnected && nativeUsbOnly);
+        if (nativeUsbConnected) {
+          btn.textContent = nativeUsbOnly ? "USB Only" : "USB ●";
+        } else {
+          nativeUsbOnly = false;
+          btn.textContent = "USB ○";
+        }
+      };
+
+      refreshNativeConfig();
       loadAndroidInstalledApps();
       const metaTheme = document.getElementById("metaThemeColor");
       const speedCanvas = document.getElementById("speedCanvas");
@@ -3546,7 +3640,7 @@
         openDestinationCityPicker();
       });
 
-      // Native Android GPS Bridge Receiver
+      // === Native Android Bridge Callbacks (GPS + ExoPlayer Media + USB + Installed Apps) ===
       window.onNativeGpsUpdate = (lat, lon, speedKmh, heading, accuracy) => {
         const dot = document.getElementById("gpsDot");
         const lbl = document.getElementById("gpsLabel");
@@ -3587,11 +3681,77 @@
         }
       };
 
-      window.onNativeUsbChanged = (connected) => {
-        showToast(connected ? "USB Drive Connected — Tap Music or Video to Load" : "USB Drive Disconnected");
+      window.onNativeAppsLoaded = () => {
+        loadAndroidInstalledApps();
+        renderCustomSidebar();
       };
 
-      // GPS Watcher (Uses Native Android GPS inside APK, Browser Geolocation on iPad/Web)
+      window.onNativeUsbStatus = (connected, usbOnly, toastMsg) => {
+        nativeUsbConnected = !!connected;
+        nativeUsbOnly = !!usbOnly;
+        updateUsbPillUI();
+        if (toastMsg) showToast(toastMsg);
+      };
+
+      window.onNativeMediaState = (state) => {
+        if (!state) return;
+        nativeMediaPlaying = !!state.isPlaying;
+        nativeMediaMode = state.mode || nativeMediaMode;
+        nativeCurrentSec = Number(state.positionSec || 0);
+        nativeDurationSec = Number(state.durationSec || 0);
+
+        // Auto-sync active UI tab if native USB Auto-Play switched tabs automatically!
+        if (state.forceTab && state.forceTab !== activeTab) {
+          switchTab(state.forceTab, true);
+        }
+
+        if (state.mode === "radio") {
+          isPlayingRadio = nativeMediaPlaying;
+          if (typeof state.stationIndex === "number" && state.stationIndex >= 0) {
+            prefs.stationIdx = state.stationIndex;
+          }
+          if (state.freqText) document.getElementById("radioFreq").textContent = state.freqText;
+          if (state.title) document.getElementById("radioName").textContent = state.title;
+          if (state.statusText) document.getElementById("radioStatusBadge").textContent = state.statusText;
+          if (typeof state.freqMhz === "number") {
+            if (radioStations[prefs.stationIdx]) radioStations[prefs.stationIdx].freq = state.freqMhz;
+          }
+          drawRadioDial();
+          if (activeTab === "radio") updatePlayIcon(nativeMediaPlaying);
+        } else if (state.mode === "music") {
+          isPlayingRadio = false;
+          document.getElementById("musicBadge").textContent = state.badge || "LOCAL & USB AUDIO";
+          document.getElementById("musicTitle").textContent = state.title || "No music files found";
+          document.getElementById("musicSub").textContent = state.statusText || "Internal + USB Storage";
+          const hasDur = nativeDurationSec > 0;
+          document.getElementById("musicProgressWrap").style.display = hasDur ? "flex" : "none";
+          if (hasDur) {
+            document.getElementById("musicCur").textContent = fmtTime(nativeCurrentSec);
+            document.getElementById("musicDur").textContent = fmtTime(nativeDurationSec);
+            document.getElementById("musicSeek").value = String(Math.min(100, (nativeCurrentSec / nativeDurationSec) * 100));
+          }
+          if (activeTab === "music") updatePlayIcon(nativeMediaPlaying);
+        } else if (state.mode === "video") {
+          isPlayingRadio = false;
+          nativeHasVideo = !!state.hasTrack;
+          document.getElementById("videoEmpty").style.display = nativeHasVideo ? "none" : "flex";
+          const cap = document.getElementById("videoCaption");
+          if (nativeHasVideo && state.title) {
+            cap.style.display = "block";
+            cap.textContent = state.title;
+          } else {
+            cap.style.display = "none";
+          }
+          if (!nativeHasVideo && state.statusText) {
+            const sub = document.querySelector("#videoEmpty div:nth-child(2)");
+            if (sub) sub.textContent = state.statusText;
+          }
+          if (activeTab === "video") updatePlayIcon(nativeMediaPlaying);
+          syncNativeVideoRect();
+        }
+      };
+
+      // GPS Watcher (Uses Native Android GPS inside APK, Browser Geolocation on Web/iPad)
       const startGps = () => {
         if (IS_ANDROID) {
           document.getElementById("gpsLabel").textContent = "GPS";
@@ -3803,7 +3963,7 @@
             body.innerHTML = `
               <div class="form-box" style="margin-bottom:10px;">
                 <input type="text" id="androidAppSearch" class="yt-input" value="${q}" placeholder="Search installed apps..." />
-                <div style="font-size:11px; color:var(--text-secondary);">Tap apps to pin/unpin (${selected.length} selected). Apps open inside the Dashboard half without covering Google Maps.</div>
+                <div style="font-size:11px; color:var(--text-secondary);">Tap apps to pin/unpin (${selected.length} selected). Opens inside Dashboard half without covering Google Maps.</div>
               </div>
               <div class="app-check-grid" id="androidAppGrid"></div>
             `;
@@ -4002,6 +4162,10 @@
       };
 
       const playRadioStation = (idx) => {
+        if (IS_ANDROID) {
+          try { window.AndroidBridge.playRadioStation(idx); } catch (_) {}
+          return;
+        }
         prefs.stationIdx = (idx + radioStations.length) % radioStations.length;
         savePrefs();
         triedBackup = false;
@@ -4145,8 +4309,53 @@
         showToast(`Loaded ${videoFiles.length} video file(s)`);
       });
 
-      document.getElementById("btnPickMusic").addEventListener("click", () => document.getElementById("musicFileInput").click());
-      document.getElementById("btnPickVideo").addEventListener("click", () => document.getElementById("videoFileInput").click());
+      document.getElementById("btnPickMusic").addEventListener("click", () => {
+        if (IS_ANDROID) {
+          try { window.AndroidBridge.linkUsbFolder(); } catch (_) {}
+        } else {
+          document.getElementById("musicFileInput").click();
+        }
+      });
+      document.getElementById("btnPickVideo").addEventListener("click", () => {
+        if (IS_ANDROID) {
+          try { window.AndroidBridge.linkUsbFolder(); } catch (_) {}
+        } else {
+          document.getElementById("videoFileInput").click();
+        }
+      });
+
+      document.getElementById("btnOfflineFm").addEventListener("click", () => {
+        if (IS_ANDROID) {
+          try { window.AndroidBridge.openHardwareFmRadio(); } catch (_) {}
+        }
+      });
+
+      document.getElementById("btnUsbToggle").addEventListener("click", () => {
+        if (!IS_ANDROID) return;
+        if (nativeUsbConnected) {
+          try { window.AndroidBridge.toggleUsbOnlyFilter(); } catch (_) {}
+        } else {
+          document.getElementById("modalTitle").textContent = "USB Drive (OTG / USB-C)";
+          setModalWide(false);
+          const body = document.getElementById("modalBody");
+          body.innerHTML = `
+            <div class="form-box">
+              <div class="guide-box">Connect a USB drive to auto-detect and auto-play your Music &amp; Video files.<br/><br/>If your USB drive is connected but restricted by Android permissions, tap <strong>Link USB Folder</strong> to grant direct access.</div>
+              <button class="primary-btn" id="btnModalLinkUsb">Link USB Drive Folder</button>
+              <button class="secondary-btn" id="btnModalRescanUsb" style="height:36px; justify-content:center;">Rescan Storage &amp; USB</button>
+            </div>
+          `;
+          openModal();
+          document.getElementById("btnModalLinkUsb").addEventListener("click", () => {
+            closeModal();
+            try { window.AndroidBridge.linkUsbFolder(); } catch (_) {}
+          });
+          document.getElementById("btnModalRescanUsb").addEventListener("click", () => {
+            closeModal();
+            try { window.AndroidBridge.rescanUsb(true); } catch (_) {}
+          });
+        }
+      });
 
       audioEl.addEventListener("timeupdate", () => {
         if (activeTab === "music" && !isPlayingRadio && audioEl.duration) {
@@ -4160,10 +4369,21 @@
       videoEl.addEventListener("ended", () => { if (videoFiles.length) playVideoTrack(videoIdx + 1); });
 
       document.getElementById("musicSeek").addEventListener("input", (e) => {
-        if (audioEl.duration && !isPlayingRadio) audioEl.currentTime = (Number(e.target.value) / 100) * audioEl.duration;
+        const pct = Number(e.target.value);
+        if (IS_ANDROID) {
+          if (nativeDurationSec > 0) {
+            try { window.AndroidBridge.seekToMs(Math.round((pct / 100) * nativeDurationSec * 1000)); } catch (_) {}
+          }
+          return;
+        }
+        if (audioEl.duration && !isPlayingRadio) audioEl.currentTime = (pct / 100) * audioEl.duration;
       });
       document.getElementById("volumeSlider").addEventListener("input", (e) => {
         const v = Number(e.target.value);
+        if (IS_ANDROID) {
+          try { window.AndroidBridge.setVolume(v); } catch (_) {}
+          return;
+        }
         audioEl.volume = v;
         videoEl.volume = v;
       });
@@ -4174,18 +4394,39 @@
           : '<path d="M8 5v14l11-7z"></path>';
       };
 
-      const switchTab = (tab) => {
+      const switchTab = (tab, fromNative = false) => {
+        if (!tab) return;
         activeTab = tab;
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+        document.querySelectorAll(".tab-btn[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
         document.querySelectorAll(".media-pane").forEach((p) => p.classList.toggle("active", p.id === `pane-${tab}`));
+        if (IS_ANDROID) {
+          if (!fromNative) {
+            try {
+              if (tab === "radio") window.AndroidBridge.selectMediaTab("radio");
+              else if (tab === "music") window.AndroidBridge.selectMediaTab("music");
+              else if (tab === "video") window.AndroidBridge.selectMediaTab("video");
+              else if (tab === "youtube") window.AndroidBridge.selectMediaTab("youtube");
+            } catch (_) {}
+          }
+          setTimeout(syncNativeVideoRect, 60);
+          return;
+        }
         if (tab === "radio") { renderRadioInfo(); updatePlayIcon(isPlayingRadio && !audioEl.paused); }
         else if (tab === "music") updatePlayIcon(!isPlayingRadio && !audioEl.paused && musicFiles.length > 0);
         else if (tab === "video") updatePlayIcon(!videoEl.paused && videoFiles.length > 0);
       };
 
-      document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+      document.querySelectorAll(".tab-btn[data-tab]").forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
 
       document.getElementById("btnPlayPause").addEventListener("click", () => {
+        if (IS_ANDROID) {
+          if (activeTab === "youtube") {
+            try { window.AndroidBridge.launchYoutube(); } catch (_) {}
+          } else {
+            try { window.AndroidBridge.togglePlayPause(); } catch (_) {}
+          }
+          return;
+        }
         if (activeTab === "radio") {
           if (isPlayingRadio && !audioEl.paused) {
             audioEl.pause();
@@ -4207,12 +4448,14 @@
       });
 
       document.getElementById("btnNext").addEventListener("click", () => {
+        if (IS_ANDROID) { try { window.AndroidBridge.mediaNext(); } catch (_) {} return; }
         if (activeTab === "radio") playRadioStation(prefs.stationIdx + 1);
         else if (activeTab === "music" && musicFiles.length) playMusicTrack(musicIdx + 1);
         else if (activeTab === "video" && videoFiles.length) playVideoTrack(videoIdx + 1);
       });
 
       document.getElementById("btnPrev").addEventListener("click", () => {
+        if (IS_ANDROID) { try { window.AndroidBridge.mediaPrev(); } catch (_) {} return; }
         if (activeTab === "radio") playRadioStation(prefs.stationIdx - 1);
         else if (activeTab === "music" && musicFiles.length) playMusicTrack(musicIdx - 1);
         else if (activeTab === "video" && videoFiles.length) playVideoTrack(videoIdx - 1);
@@ -4223,17 +4466,97 @@
         setModalWide(false);
         const body = document.getElementById("modalBody");
         body.innerHTML = "";
-        radioStations.forEach((st, idx) => {
+
+        let list = radioStations;
+        let activeIdx = prefs.stationIdx;
+        if (IS_ANDROID) {
+          try {
+            const parsed = JSON.parse(window.AndroidBridge.getRadioStationsJson() || "{}");
+            if (Array.isArray(parsed.stations) && parsed.stations.length) {
+              list = parsed.stations;
+              activeIdx = parsed.activeIndex || 0;
+            }
+          } catch (_) {}
+
+          const hwBtn = document.createElement("button");
+          hwBtn.className = "secondary-btn";
+          hwBtn.style.width = "100%";
+          hwBtn.style.height = "36px";
+          hwBtn.style.justifyContent = "center";
+          hwBtn.style.marginBottom = "10px";
+          hwBtn.textContent = "Open Offline Hardware FM Radio";
+          hwBtn.addEventListener("click", () => {
+            closeModal();
+            try { window.AndroidBridge.openHardwareFmRadio(); } catch (_) {}
+          });
+          body.appendChild(hwBtn);
+        }
+
+        list.forEach((st, idx) => {
           const btn = document.createElement("button");
-          btn.className = `sheet-row ${idx === prefs.stationIdx ? "selected" : ""}`;
-          btn.innerHTML = `<span>${st.name}</span><span class="row-val">${st.freq.toFixed(1)} FM</span>`;
-          btn.addEventListener("click", () => { closeModal(); switchTab("radio"); playRadioStation(idx); });
+          btn.className = `sheet-row ${idx === activeIdx ? "selected" : ""}`;
+          const f = Number(st.freq || 98.2).toFixed(1);
+          btn.innerHTML = `<span>${st.name}</span><span class="row-val">${f} FM</span>`;
+          btn.addEventListener("click", () => { closeModal(); switchTab("radio", IS_ANDROID); playRadioStation(idx); });
           body.appendChild(btn);
         });
         openModal();
       };
 
       const openLocalListModal = (isVideo) => {
+        if (IS_ANDROID) {
+          let items = [];
+          let cur = 0;
+          try {
+            const parsed = JSON.parse(window.AndroidBridge.getCurrentPlaylistJson() || "{}");
+            items = Array.isArray(parsed.items) ? parsed.items : [];
+            cur = parsed.activeIndex || 0;
+          } catch (_) {}
+
+          document.getElementById("modalTitle").textContent = isVideo ? "Video Files (USB + Internal)" : "Music Files (USB + Internal)";
+          setModalWide(false);
+          const body = document.getElementById("modalBody");
+          body.innerHTML = "";
+
+          const topActions = document.createElement("div");
+          topActions.style.display = "flex";
+          topActions.style.gap = "8px";
+          topActions.style.marginBottom = "10px";
+          topActions.innerHTML = `
+            <button class="primary-btn" id="btnPlaylistLinkUsb" style="flex:1;">Link USB Folder</button>
+            <button class="secondary-btn" id="btnPlaylistRescan" style="height:36px;">Rescan</button>
+          `;
+          body.appendChild(topActions);
+          topActions.querySelector("#btnPlaylistLinkUsb").addEventListener("click", () => {
+            closeModal();
+            try { window.AndroidBridge.linkUsbFolder(); } catch (_) {}
+          });
+          topActions.querySelector("#btnPlaylistRescan").addEventListener("click", () => {
+            closeModal();
+            try { window.AndroidBridge.rescanUsb(true); } catch (_) {}
+          });
+
+          if (!items.length) {
+            const empty = document.createElement("div");
+            empty.className = "guide-box";
+            empty.textContent = "No files found yet. Connect a USB drive or tap 'Link USB Folder' to grant access.";
+            body.appendChild(empty);
+          } else {
+            items.forEach((item, idx) => {
+              const btn = document.createElement("button");
+              btn.className = `sheet-row ${idx === cur ? "selected" : ""}`;
+              const tag = item.isFromUsb ? "USB" : "LOCAL";
+              btn.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${idx + 1}. ${item.title}</span><span class="row-val">${tag}</span>`;
+              btn.addEventListener("click", () => {
+                closeModal();
+                try { window.AndroidBridge.playPlaylistIndex(idx); } catch (_) {}
+              });
+              body.appendChild(btn);
+            });
+          }
+          openModal();
+          return;
+        }
         const list = isVideo ? videoFiles : musicFiles;
         const cur = isVideo ? videoIdx : musicIdx;
         if (!list.length) { document.getElementById(isVideo ? "videoFileInput" : "musicFileInput").click(); return; }
@@ -4270,7 +4593,7 @@
       const launchYouTube = (query = "") => {
         const q = query.trim();
         if (IS_ANDROID && !q) {
-          try { window.AndroidBridge.launchApp("com.google.android.youtube"); } catch (_) {}
+          try { window.AndroidBridge.launchYoutube(); } catch (_) {}
           return;
         }
         if (q) window.location.href = `https://m.youtube.com/results?search_query=${encodeURIComponent(q)}`;
@@ -4285,8 +4608,14 @@
       const modalBackdrop = document.getElementById("modalBackdrop");
       const modalSheet = document.getElementById("modalSheet");
       const setModalWide = (wide) => modalSheet.classList.toggle("wide", !!wide);
-      const openModal = () => modalBackdrop.classList.add("open");
-      const closeModal = () => modalBackdrop.classList.remove("open");
+      const openModal = () => {
+        modalBackdrop.classList.add("open");
+        if (IS_ANDROID) { try { window.AndroidBridge.updateVideoSurface(0, 0, 0, 0, false); } catch (_) {} }
+      };
+      const closeModal = () => {
+        modalBackdrop.classList.remove("open");
+        if (IS_ANDROID) setTimeout(syncNativeVideoRect, 50);
+      };
 
       document.getElementById("btnCloseModal").addEventListener("click", closeModal);
       modalBackdrop.addEventListener("click", (e) => { if (e.target === modalBackdrop) closeModal(); });
@@ -4328,10 +4657,32 @@
       };
 
       const openSettingsModal = () => {
-        document.getElementById("modalTitle").textContent = "CarDash Ultra v5 — Settings";
+        refreshNativeConfig();
+        document.getElementById("modalTitle").textContent = IS_ANDROID ? "CarDash Ultra v9 — Settings" : "CarDash Ultra v5 — Settings";
         setModalWide(false);
         const body = document.getElementById("modalBody");
-        const themeNames = { auto: "Auto (iPadOS Sync)", dark: "Night Mode", light: "Day Mode" };
+        const themeNames = { auto: IS_ANDROID ? "Auto (Time-Based)" : "Auto (iPadOS Sync)", dark: "Night Mode", light: "Day Mode" };
+
+        const androidSection = IS_ANDROID ? `
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setAutoSplitRow"><span>Auto Split-Screen on Startup</span><span class="row-val">${nativeConfig.autoSplit ? "ON" : "OFF"}</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setAutoPlayStartRow"><span>Auto-Play Media on Startup</span><span class="row-val">${nativeConfig.autoPlayOnStart ? "ON" : "OFF"}</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setAutoPlayUsbRow"><span>USB Auto-Play on Connect</span><span class="row-val">${nativeConfig.autoPlayUsb ? "ON" : "OFF"}</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setKeepAwakeRow"><span>Keep Screen Always Awake</span><span class="row-val">${nativeConfig.keepAwake ? "ON" : "OFF"}</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setAutoBrightRow"><span>Auto Brightness with Theme</span><span class="row-val">${nativeConfig.autoBrightness ? "ON" : "OFF"}</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setLinkUsbRow"><span>Link USB Drive Folder Manually</span><span class="row-val">Select →</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setPickFmAppRow"><span>Select Offline Hardware FM App</span><span class="row-val">Choose →</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setPickYtAppRow"><span>Select YouTube App</span><span class="row-val">Choose →</span></button>
+          <div class="sheet-sep"></div>
+          <button class="sheet-row" id="setAndroidAccessRow"><span>Accessibility (Auto Split &amp; ⌂ Dash)</span><span class="row-val">${nativeConfig.accessibilityEnabled ? "Active ✓" : "Enable →"}</span></button>
+        ` : "";
 
         body.innerHTML = `
           <button class="sheet-row" id="setTripsTableRow"><span>Trip Logbook Table (${dbOnline ? "MySQL" : "Local"})</span><span class="row-val">Open →</span></button>
@@ -4346,8 +4697,7 @@
           <div class="sheet-sep"></div>
           <button class="sheet-row" id="setOdoRow"><span>Set Total Odometer</span><span class="row-val">${prefs.totalOdoKm.toFixed(1)} km</span></button>
           <div class="sheet-sep"></div>
-          <button class="sheet-row" id="setScCfgRow"><span>${IS_ANDROID ? "cPanel MySQL API Config" : "Shortcuts &amp; cPanel MySQL Config"}</span><span class="row-val">Edit →</span></button>
-          ${IS_ANDROID ? '<div class="sheet-sep"></div><button class="sheet-row" id="setAndroidAccessRow"><span>Auto Split-Screen &amp; ⌂ Dash Button</span><span class="row-val">Accessibility →</span></button>' : ''}
+          <button class="sheet-row" id="setScCfgRow"><span>Shortcuts &amp; cPanel MySQL Config</span><span class="row-val">Edit →</span></button>
           <div class="sheet-sep"></div>
           <button class="sheet-row" id="setClockStyleRow"><span>Clock Style</span><span class="row-val">${prefs.clockStyle === "digital" ? "Digital" : "Analog"}</span></button>
           <div class="sheet-sep"></div>
@@ -4356,6 +4706,7 @@
           <button class="sheet-row" id="setDemoRow"><span>Demo Drive (Speed + Trip)</span><span class="row-val">${demoMode ? "ON" : "OFF"}</span></button>
           <div class="sheet-sep"></div>
           <button class="sheet-row" id="setRefreshRadioRow"><span>Refresh Live Egypt FM List</span><span class="row-val">Sync</span></button>
+          ${androidSection}
         `;
 
         document.getElementById("setTripsTableRow").addEventListener("click", openTripsTableModal);
@@ -4371,8 +4722,6 @@
         document.getElementById("setFuelRow").addEventListener("click", openFuelConfigModal);
         document.getElementById("setOdoRow").addEventListener("click", openOdometerEditModal);
         document.getElementById("setScCfgRow").addEventListener("click", openShortcutsConfigModal);
-        const accBtn = document.getElementById("setAndroidAccessRow");
-        if (accBtn) accBtn.addEventListener("click", () => { try { window.AndroidBridge.openAccessibilitySettings(); } catch (_) {} });
         document.getElementById("setClockStyleRow").addEventListener("click", () => {
           prefs.clockStyle = prefs.clockStyle === "digital" ? "analog" : "digital";
           savePrefs();
@@ -4395,8 +4744,42 @@
         document.getElementById("setRefreshRadioRow").addEventListener("click", () => {
           closeModal();
           showToast("Syncing live FM stations...");
-          refreshEgyptRadioDirectory();
+          if (IS_ANDROID) { try { window.AndroidBridge.refreshRadioDirectory(); } catch (_) {} }
+          else refreshEgyptRadioDirectory();
         });
+
+        if (IS_ANDROID) {
+          const bindNativeToggle = (id, key) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener("click", () => {
+              try { window.AndroidBridge.toggleNativeSetting(key); } catch (_) {}
+              openSettingsModal();
+            });
+          };
+          bindNativeToggle("setAutoSplitRow", "auto_split_on_start");
+          bindNativeToggle("setAutoPlayStartRow", "auto_play_on_start");
+          bindNativeToggle("setAutoPlayUsbRow", "auto_play_usb");
+          bindNativeToggle("setKeepAwakeRow", "keep_screen_awake");
+          bindNativeToggle("setAutoBrightRow", "auto_brightness_theme");
+
+          document.getElementById("setLinkUsbRow").addEventListener("click", () => {
+            closeModal();
+            try { window.AndroidBridge.linkUsbFolder(); } catch (_) {}
+          });
+          document.getElementById("setPickFmAppRow").addEventListener("click", () => {
+            closeModal();
+            try { window.AndroidBridge.pickAppForRole("fm_radio_package", "Select Offline Hardware FM App"); } catch (_) {}
+          });
+          document.getElementById("setPickYtAppRow").addEventListener("click", () => {
+            closeModal();
+            try { window.AndroidBridge.pickAppForRole("youtube_package", "Select YouTube App"); } catch (_) {}
+          });
+          document.getElementById("setAndroidAccessRow").addEventListener("click", () => {
+            closeModal();
+            try { window.AndroidBridge.openAccessibilitySettings(); } catch (_) {}
+          });
+        }
 
         openModal();
       };
@@ -4440,12 +4823,14 @@
         drawSpeedGauge();
         drawAnalogClock();
         drawRadioDial();
+        syncNativeVideoRect();
       });
       window.addEventListener("orientationchange", () => {
         setTimeout(() => {
           drawSpeedGauge();
           drawAnalogClock();
           drawRadioDial();
+          syncNativeVideoRect();
         }, 180);
       });
 
