@@ -673,7 +673,12 @@ class MainActivity : AppCompatActivity() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
                 if (url.startsWith("https://appassets.androidplatform.net/")) return false
-                if (url.startsWith("https://www.google.com/maps") || url.startsWith("comgooglemaps://")) {
+                if (url.startsWith("https://www.google.com/maps") ||
+                    url.startsWith("comgooglemaps://") ||
+                    url.startsWith("https://wa.me/") ||
+                    url.startsWith("whatsapp://") ||
+                    url.startsWith("geo:")
+                ) {
                     try {
                         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
                         return true

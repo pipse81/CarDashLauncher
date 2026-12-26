@@ -316,7 +316,7 @@
 
     /* === ROW A: 50% Left Square Speedometer | 50% Right = 3 EQUAL Rectangles === */
     .upper-cockpit {
-      flex: 1.45;
+      flex: 1.12;
       min-height: 0;
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -630,9 +630,9 @@
 
     /* === ROW B: Enlarged Rectangular Trip & Telemetry Card (Flexible 82px–102px) === */
     .trip-strip {
-      flex: 0.62;
-      min-height: 82px;
-      max-height: 112px;
+      flex: 0.48;
+      min-height: 70px;
+      max-height: 90px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -767,7 +767,7 @@
 
     /* === ROW C: Unified Media Center === */
     .media-card {
-      flex: 1.05;
+      flex: 1.72;
       min-height: 0;
       display: flex;
       flex-direction: column;
@@ -1108,9 +1108,25 @@
       flex-shrink: 1;
     }
 
+        /* === Cinema Expand Mode (Huge Video / Media View Inside Dashboard) === */
+    .main-column.media-expanded .upper-cockpit,
+    .main-column.media-expanded .trip-strip {
+      display: none !important;
+    }
+    .main-column.media-expanded .media-card {
+      flex: 1 !important;
+      height: auto !important;
+      min-height: 320px;
+    }
+    .ctrl-btn.expand-btn.active {
+      background: var(--pill-active-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
     /* === ROW D: World-Class Smart Driving Utilities Bar (Uses Remaining Space!) === */
     .smart-bar {
-      height: clamp(48px, 7cqh, 60px);
+      height: clamp(44px, 5.8cqh, 52px);
       flex-shrink: 0;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1639,7 +1655,7 @@
       }
       .upper-cockpit {
         flex: none;
-        height: 295px;
+        height: 255px;
       }
       .trip-strip {
         flex: none;
@@ -1652,7 +1668,7 @@
       .trip-pill.fuel-pill { display: none; }
       .media-card {
         flex: none;
-        height: 196px;
+        height: 270px;
       }
       .smart-bar {
         height: auto;
@@ -1708,7 +1724,7 @@
       .workspace { flex-direction: row; }
       .upper-cockpit { flex: none; height: 270px; }
       .trip-strip { flex: none; height: 88px; }
-      .media-card { flex: none; height: 185px; }
+      .media-card { flex: none; height: 235px; }
       .smart-bar { height: 52px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .side-rail { width: 70px; height: auto; flex-direction: column; }
       .rail-scroll { flex-direction: column; overflow-y: auto; overflow-x: hidden; }
@@ -1974,6 +1990,14 @@
               <button class="ctrl-btn" id="btnNext" title="Next">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"></path>
+                </svg>
+              </button>
+              <button class="ctrl-btn expand-btn" id="btnExpandMedia" title="Expand / Collapse Cinema Media Area">
+                <svg id="expandMediaIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <polyline points="9 21 3 21 3 15"></polyline>
+                  <line x1="21" y1="3" x2="14" y2="10"></line>
+                  <line x1="3" y1="21" x2="10" y2="14"></line>
                 </svg>
               </button>
             </div>
@@ -2656,6 +2680,20 @@
               savePrefs();
               renderTripMetrics();
             }
+            // Cross-Device Automatic Parking Pin Sync (Tablet -> MySQL -> iPhone!)
+            if (data.parking_pin && typeof data.parking_pin.lat === "number") {
+              const localTime = prefs.parkedPin ? Number(prefs.parkedPin.time || 0) : 0;
+              const serverTime = Number(data.parking_pin.time || 0);
+              if (!prefs.parkedPin || serverTime >= localTime) {
+                prefs.parkedPin = { ...data.parking_pin, synced: true };
+                savePrefs();
+                renderParkingTile();
+              } else if (prefs.parkedPin && !prefs.parkedPin.synced) {
+                pushParkingToServer(prefs.parkedPin);
+              }
+            } else if (prefs.parkedPin && !prefs.parkedPin.synced) {
+              pushParkingToServer(prefs.parkedPin);
+            }
             return true;
           } else {
             setDbBadge(false, data && data.configured === false ? "Setup DB" : "Local");
@@ -3155,57 +3193,184 @@
       };
       document.getElementById("odoBox").addEventListener("click", openOdometerEditModal);
 
-      // Park My Car Modal
-      document.getElementById("tileParkCar").addEventListener("click", () => {
-        document.getElementById("modalTitle").textContent = "Parking GPS Pin";
+      // === Cloud Parking Pin Sync Helpers (Auto-Saves to MySQL so iPhone opens it via park.php!) ===
+      const getParkFinderUrl = () => {
+        if (prefs.apiEndpoint && prefs.apiEndpoint.startsWith("http")) {
+          return prefs.apiEndpoint.replace(/api\.php.*$/i, "park.php");
+        }
+        return `${window.location.origin}/park.php`;
+      };
+
+      const pushParkingToServer = async (pinObj) => {
+        try {
+          const res = await fetch(`${prefs.apiEndpoint}?action=save_parking`, {
+            method: "POST",
+            headers: apiHeaders(),
+            body: JSON.stringify(pinObj)
+          });
+          const data = await res.json();
+          if (data && data.ok) {
+            pinObj.synced = true;
+            savePrefs();
+            setDbBadge(true, "MySQL ✓");
+            return true;
+          }
+        } catch (_) {}
+        return false;
+      };
+
+      const clearParkingOnServer = async () => {
+        try {
+          await fetch(`${prefs.apiEndpoint}?action=clear_parking`, {
+            method: "POST",
+            headers: apiHeaders(),
+            body: JSON.stringify({})
+          });
+        } catch (_) {}
+      };
+
+      // Cinema Expand Media Toggle (Expands Video / Radio smoothly to ~85% of Dashboard height!)
+      let mediaExpanded = false;
+      const toggleMediaExpanded = (forceState = null) => {
+        mediaExpanded = forceState !== null ? !!forceState : !mediaExpanded;
+        document.querySelector(".main-column").classList.toggle("media-expanded", mediaExpanded);
+        document.getElementById("btnExpandMedia").classList.toggle("active", mediaExpanded);
+        document.getElementById("expandMediaIcon").innerHTML = mediaExpanded
+          ? '<polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line>'
+          : '<polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line>';
+        setTimeout(() => {
+          drawRadioDial();
+          if (typeof syncNativeVideoRect === "function") syncNativeVideoRect();
+        }, 60);
+      };
+      document.getElementById("btnExpandMedia").addEventListener("click", () => toggleMediaExpanded());
+
+      // Park My Car Modal (Auto Cloud Sync + Google Maps + WhatsApp + iPhone 1-Tap Link)
+      const openParkingModal = () => {
+        document.getElementById("modalTitle").textContent = "Parking Pin — Cloud Synced";
         setModalWide(false);
         const body = document.getElementById("modalBody");
         const p = prefs.parkedPin;
+        const parkUrl = getParkFinderUrl();
+
         body.innerHTML = `
           <div class="form-box">
             ${p ? `
-              <div class="form-label">Car Parked At</div>
-              <div style="font-size:15px; font-weight:800; color:var(--accent-green);">${p.area || "Saved GPS Spot"}</div>
-              <div style="font-size:12px; color:var(--text-secondary);">Time: ${new Date(p.time).toLocaleString()} • (${p.lat.toFixed(5)}, ${p.lon.toFixed(5)})</div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div class="form-label">Car Parked At</div>
+                <span style="font-size:10.5px; font-weight:800; color:${p.synced ? "var(--accent-green)" : "var(--accent-amber)"};">
+                  ${p.synced ? "Cloud Synced ✓" : "Local (Pending Sync)"}
+                </span>
+              </div>
+              <div style="font-size:16px; font-weight:800; color:var(--accent-green);">${p.area || "Saved GPS Spot"}</div>
+              ${p.note ? `<div style="font-size:12.5px; font-weight:700; color:var(--accent);">Note: ${p.note}</div>` : ""}
+              <div style="font-size:11.5px; color:var(--text-secondary);">Time: ${new Date(p.time).toLocaleString()} • (${p.lat.toFixed(5)}, ${p.lon.toFixed(5)})</div>
+
               <button class="primary-btn" id="btnNavToCar">Walk to My Car (Google Maps)</button>
-              <div style="display:flex; gap:8px;">
-                <button class="secondary-btn" id="btnUpdateParkPin" style="flex:1; height:34px; justify-content:center;">Update Pin Here</button>
-                <button class="secondary-btn" id="btnClearParkPin" style="height:34px;">Clear</button>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <button class="secondary-btn" id="btnOpenInGmapsPin" style="height:36px; justify-content:center;">Save in Google Maps</button>
+                <button class="secondary-btn" id="btnSendWaPin" style="height:36px; justify-content:center;">Send to WhatsApp</button>
+              </div>
+
+              <div style="margin-top:4px; padding-top:8px; border-top:1px solid var(--divider);">
+                <div class="form-label" style="margin-bottom:5px;">Open From Your Phone Anytime (1-Tap Link)</div>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <input type="text" class="yt-input" id="parkLinkBox" value="${parkUrl}" readonly style="height:32px; font-size:11px;" />
+                  <button class="secondary-btn" id="btnCopyParkLink" style="height:32px;">Copy</button>
+                </div>
+              </div>
+
+              <div style="margin-top:4px; padding-top:8px; border-top:1px solid var(--divider); display:flex; flex-direction:column; gap:6px;">
+                <input type="text" id="parkNoteInput" class="yt-input" value="${p.note || ""}" placeholder="Optional note (e.g. Garage B2, Gate 3)..." style="height:34px;" />
+                <div style="display:flex; gap:8px;">
+                  <button class="secondary-btn" id="btnUpdateParkPin" style="flex:1; height:34px; justify-content:center;">Update Pin Here</button>
+                  <button class="secondary-btn" id="btnClearParkPin" style="height:34px;">Clear</button>
+                </div>
               </div>
             ` : `
-              <div class="guide-box">Pin your exact parking spot using GPS so you can walk straight back to your car later.</div>
-              <button class="primary-btn" id="btnUpdateParkPin">Pin Current Parking Location</button>
+              <div class="guide-box">
+                Pin your car's GPS spot — it <strong>auto-syncs to your cloud MySQL</strong> so you can open <span class="code-badge">${parkUrl}</span> from your iPhone anytime and walk straight back in Google Maps.
+              </div>
+              <input type="text" id="parkNoteInput" class="yt-input" placeholder="Optional note (e.g. Mall Garage B2, Pillar 4)..." />
+              <button class="primary-btn" id="btnUpdateParkPin">Pin Current Spot &amp; Auto-Sync</button>
             `}
           </div>
         `;
         openModal();
+
         const upd = document.getElementById("btnUpdateParkPin");
         if (upd) {
-          upd.addEventListener("click", () => {
-            prefs.parkedPin = { lat: prefs.lastLat, lon: prefs.lastLon, time: Date.now(), area: prefs.currentAreaName };
+          upd.addEventListener("click", async () => {
+            const noteVal = (document.getElementById("parkNoteInput")?.value || "").trim();
+            const pinObj = {
+              lat: prefs.lastLat,
+              lon: prefs.lastLon,
+              time: Date.now(),
+              area: prefs.currentAreaName || "Parked Car",
+              note: noteVal,
+              synced: false
+            };
+            prefs.parkedPin = pinObj;
             savePrefs();
             renderParkingTile();
-            closeModal();
-            showToast(`Parking pinned at ${prefs.currentAreaName}`);
+            showToast("Pinning & syncing to cloud...");
+            const ok = await pushParkingToServer(pinObj);
+            openParkingModal();
+            showToast(ok ? "Parking Pin Synced to Phone Cloud ✓" : "Pinned locally (Check MySQL config.php)");
           });
         }
+
         const nav = document.getElementById("btnNavToCar");
         if (nav && p) {
           nav.addEventListener("click", () => {
             window.open(`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=walking`, "_blank");
           });
         }
+
+        const gpin = document.getElementById("btnOpenInGmapsPin");
+        if (gpin && p) {
+          gpin.addEventListener("click", () => {
+            window.open(`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`, "_blank");
+          });
+        }
+
+        const wa = document.getElementById("btnSendWaPin");
+        if (wa && p) {
+          wa.addEventListener("click", () => {
+            const txt = `Parked Car (${p.area}${p.note ? " - " + p.note : ""}): https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank");
+          });
+        }
+
+        const cpy = document.getElementById("btnCopyParkLink");
+        if (cpy) {
+          cpy.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(parkUrl);
+              showToast("Phone link copied!");
+            } catch (_) {
+              const box = document.getElementById("parkLinkBox");
+              box.select();
+              document.execCommand("copy");
+              showToast("Phone link copied!");
+            }
+          });
+        }
+
         const clr = document.getElementById("btnClearParkPin");
         if (clr) {
-          clr.addEventListener("click", () => {
+          clr.addEventListener("click", async () => {
             prefs.parkedPin = null;
             savePrefs();
             renderParkingTile();
             closeModal();
+            await clearParkingOnServer();
             showToast("Parking pin cleared");
           });
         }
-      });
+      };
+
+      document.getElementById("tileParkCar").addEventListener("click", openParkingModal);
 
       // Next Service / Maintenance Modal
       document.getElementById("tileService").addEventListener("click", () => {

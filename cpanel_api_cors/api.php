@@ -1,13 +1,11 @@
 <?php
 declare(strict_types=1);
 
-// Allow both car.crownfoodsco.com AND the Android APK (WebViewAssetLoader origin) to sync Trips to MySQL
+// Allow both car.crownfoodsco.com AND the Android APK (WebViewAssetLoader origin)
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '*';
 header('Access-Control-Allow-Origin: ' . $origin);
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, X-CarDash-Pin');
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
@@ -15,6 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 if (!file_exists(__DIR__ . '/config.php')) {
+    header('Content-Type: application/json; charset=utf-8');
     http_response_code(500);
     echo json_encode(['ok' => false, 'error' => 'config.php missing']);
     exit;
@@ -23,6 +22,8 @@ if (!file_exists(__DIR__ . '/config.php')) {
 require_once __DIR__ . '/config.php';
 
 function jsonOut(array $payload, int $code = 200): void {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     http_response_code($code);
     echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
@@ -84,11 +85,17 @@ function ensureSchema(PDO $pdo): void {
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS `cardash_meta` (
           `meta_key` VARCHAR(64) NOT NULL,
-          `meta_value` VARCHAR(255) NOT NULL,
+          `meta_value` TEXT NOT NULL,
           `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
           PRIMARY KEY (`meta_key`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
+
+    // Upgrade meta_value to TEXT safely if table was previously created with VARCHAR(255)
+    try {
+        $pdo->exec("ALTER TABLE `cardash_meta` MODIFY `meta_value` TEXT NOT NULL");
+    } catch (Throwable $ignore) {
+    }
 }
 
 function verifyPinIfSet(?array $body): void {
@@ -97,6 +104,28 @@ function verifyPinIfSet(?array $body): void {
     if (!hash_equals(API_PIN, (string)$provided)) {
         jsonOut(['ok' => false, 'error' => 'Invalid API PIN'], 403);
     }
+}
+
+function getMeta(PDO $pdo, string $key): ?string {
+    $stmt = $pdo->prepare("SELECT meta_value FROM cardash_meta WHERE meta_key = :k");
+    $stmt->execute([':k' => $key]);
+    $val = $stmt->fetchColumn();
+    return $val !== false ? (string)$val : null;
+}
+
+function setMeta(PDO $pdo, string $key, string $val): void {
+    $stmt = $pdo->prepare("
+        INSERT INTO cardash_meta (meta_key, meta_value) VALUES (:k, :v)
+        ON DUPLICATE KEY UPDATE meta_value = VALUES(meta_value)
+    ");
+    $stmt->execute([':k' => $key, ':v' => $val]);
+}
+
+function getParkingPin(PDO $pdo): ?array {
+    $raw = getMeta($pdo, 'parking_pin');
+    if (!$raw) return null;
+    $decoded = json_decode($raw, true);
+    return (is_array($decoded) && isset($decoded['lat'], $decoded['lon'])) ? $decoded : null;
 }
 
 $action = $_GET['action'] ?? 'status';
@@ -109,15 +138,57 @@ $pdo = getPdo();
 switch ($action) {
     case 'status': {
         $count = (int)$pdo->query("SELECT COUNT(*) FROM cardash_trips")->fetchColumn();
-        $odoStmt = $pdo->prepare("SELECT meta_value FROM cardash_meta WHERE meta_key = 'total_odo_km'");
-        $odoStmt->execute();
-        $odoVal = $odoStmt->fetchColumn();
+        $odoVal = getMeta($pdo, 'total_odo_km');
+        $pin = getParkingPin($pdo);
         jsonOut([
             'ok' => true,
             'configured' => true,
             'trips_count' => $count,
-            'total_odo_km' => $odoVal !== false ? (float)$odoVal : null
+            'total_odo_km' => $odoVal !== null ? (float)$odoVal : null,
+            'parking_pin' => $pin
         ]);
+    }
+
+    case 'get_parking': {
+        jsonOut([
+            'ok' => true,
+            'parking_pin' => getParkingPin($pdo)
+        ]);
+    }
+
+    case 'save_parking': {
+        verifyPinIfSet($body);
+        if (!isset($body['lat'], $body['lon']) || !is_numeric($body['lat']) || !is_numeric($body['lon'])) {
+            jsonOut(['ok' => false, 'error' => 'Missing lat/lon'], 400);
+        }
+        $pin = [
+            'lat' => round((float)$body['lat'], 7),
+            'lon' => round((float)$body['lon'], 7),
+            'time' => isset($body['time']) && is_numeric($body['time']) ? (int)$body['time'] : (int)(microtime(true) * 1000),
+            'area' => mb_substr(trim((string)($body['area'] ?? 'Parked Car')), 0, 140),
+            'note' => mb_substr(trim((string)($body['note'] ?? '')), 0, 180)
+        ];
+        setMeta($pdo, 'parking_pin', json_encode($pin, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        jsonOut(['ok' => true, 'parking_pin' => $pin]);
+    }
+
+    case 'clear_parking': {
+        verifyPinIfSet($body);
+        $stmt = $pdo->prepare("DELETE FROM cardash_meta WHERE meta_key = 'parking_pin'");
+        $stmt->execute();
+        jsonOut(['ok' => true]);
+    }
+
+    case 'find_car': {
+        $pin = getParkingPin($pdo);
+        if (!$pin) {
+            header('Content-Type: text/plain; charset=utf-8');
+            echo "No parking pin saved yet. Tap Parking Pin inside CarDash Ultra first.";
+            exit;
+        }
+        $dest = $pin['lat'] . ',' . $pin['lon'];
+        header('Location: https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($dest) . '&travelmode=walking', true, 302);
+        exit;
     }
 
     case 'trips': {
@@ -145,15 +216,12 @@ switch ($action) {
             FROM cardash_trips
         ")->fetch();
 
-        $odoStmt = $pdo->prepare("SELECT meta_value FROM cardash_meta WHERE meta_key = 'total_odo_km'");
-        $odoStmt->execute();
-        $odoVal = $odoStmt->fetchColumn();
-
+        $odoVal = getMeta($pdo, 'total_odo_km');
         jsonOut([
             'ok' => true,
             'trips' => $rows,
             'summary' => $summary,
-            'total_odo_km' => $odoVal !== false ? (float)$odoVal : null
+            'total_odo_km' => $odoVal !== null ? (float)$odoVal : null
         ]);
     }
 
@@ -207,11 +275,7 @@ switch ($action) {
         ]);
 
         if (isset($body['total_odo_km']) && is_numeric($body['total_odo_km'])) {
-            $mStmt = $pdo->prepare("
-                INSERT INTO cardash_meta (meta_key, meta_value) VALUES ('total_odo_km', :v)
-                ON DUPLICATE KEY UPDATE meta_value = VALUES(meta_value)
-            ");
-            $mStmt->execute([':v' => number_format((float)$body['total_odo_km'], 2, '.', '')]);
+            setMeta($pdo, 'total_odo_km', number_format((float)$body['total_odo_km'], 2, '.', ''));
         }
 
         jsonOut(['ok' => true, 'client_uid' => $uid, 'id' => (int)$pdo->lastInsertId()]);
@@ -222,11 +286,7 @@ switch ($action) {
         if (!isset($body['total_odo_km']) || !is_numeric($body['total_odo_km'])) {
             jsonOut(['ok' => false, 'error' => 'Missing total_odo_km'], 400);
         }
-        $mStmt = $pdo->prepare("
-            INSERT INTO cardash_meta (meta_key, meta_value) VALUES ('total_odo_km', :v)
-            ON DUPLICATE KEY UPDATE meta_value = VALUES(meta_value)
-        ");
-        $mStmt->execute([':v' => number_format((float)$body['total_odo_km'], 2, '.', '')]);
+        setMeta($pdo, 'total_odo_km', number_format((float)$body['total_odo_km'], 2, '.', ''));
         jsonOut(['ok' => true]);
     }
 
