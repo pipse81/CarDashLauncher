@@ -1,7 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Night Mode Palette -->
     <color name="bg_deep_dark">#060912</color>
-    <color name="bg_day_light">#D4DEE9</color>
-    <color name="accent_cyan">#00E5FF</color>
     <color name="card_surface">#131A2C</color>
+    <color name="card_stroke">#24304A</color>
+    <color name="accent_cyan">#00E5FF</color>
+    <color name="accent_amber">#FFB300</color>
+    <color name="accent_green">#00E676</color>
+    <color name="accent_red">#FF3D00</color>
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_secondary">#94A3B8</color>
+
+    <!-- Day Mode Palette -->
+    <color name="bg_day_light">#D4DEE9</color>
+    <color name="card_surface_day">#E7EEF5</color>
+    <color name="card_stroke_day">#B3C2D4</color>
+    <color name="accent_day_blue">#0369A1</color>
+    <color name="accent_day_green">#15803D</color>
+    <color name="accent_day_amber">#B45309</color>
+    <color name="text_primary_day">#132033</color>
+    <color name="text_secondary_day">#475A73</color>
 </resources>
