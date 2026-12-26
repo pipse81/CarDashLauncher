@@ -11,8 +11,8 @@ android {
         applicationId = "com.cardash.launcher"
         minSdk = 26
         targetSdk = 34
-        versionCode = 13
-        versionName = "9.1.0-Ultra"
+        versionCode = 14
+        versionName = "9.2.0-Ultra"
     }
 
     buildTypes {

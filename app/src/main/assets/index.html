@@ -161,7 +161,7 @@
     }
     .tab-btn.usb-pill {
       padding: 0 9px;
-      font-size: clamp(10px, 1.7cqi, 12px);
+      font-size: clamp(11px, 1.95cqi, 13.5px);
       border: 1px solid var(--pill-border);
       background: var(--pill-bg);
       color: var(--text-secondary);
@@ -200,7 +200,7 @@
 
     /* === 1. Top Status Bar (Safe Left Clearance on iPadOS 26 Traffic Lights) === */
     .top-bar {
-      height: clamp(36px, 5.2cqh, 46px);
+      height: clamp(38px, 5.5cqh, 46px);
       flex-shrink: 0;
       display: flex;
       align-items: center;
@@ -233,7 +233,7 @@
     }
 
     .brand-name {
-      font-size: clamp(12px, 1.55cqi, 16px);
+      font-size: clamp(13px, 1.8cqi, 17px);
       font-weight: 800;
       letter-spacing: -0.2px;
       color: var(--text-primary);
@@ -245,7 +245,7 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      font-size: clamp(10px, 1.25cqi, 12.5px);
+      font-size: clamp(11.5px, 1.45cqi, 13.5px);
       font-weight: 700;
       padding: 4px 9px;
       border-radius: 999px;
@@ -284,7 +284,7 @@
       background: var(--pill-bg);
       color: var(--text-primary);
       font-family: var(--font-sans);
-      font-size: clamp(10.5px, 1.25cqi, 13px);
+      font-size: clamp(11.5px, 1.45cqi, 13.5px);
       font-weight: 600;
       display: inline-flex;
       align-items: center;
@@ -316,7 +316,7 @@
 
     /* === ROW A: 50% Left Square Speedometer | 50% Right = 3 EQUAL Rectangles === */
     .upper-cockpit {
-      flex: 1.12;
+      flex: 1.34;
       min-height: 0;
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -329,7 +329,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: clamp(6px, 1.2vmin, 12px);
+      padding: clamp(5px, 1vmin, 10px);
       cursor: pointer;
       min-width: 0;
       min-height: 0;
@@ -363,7 +363,7 @@
     }
 
     .mini-tag {
-      font-size: clamp(9px, 3.6cqi, 11.5px);
+      font-size: clamp(10.5px, 4.4cqi, 13px);
       font-weight: 800;
       letter-spacing: 0.5px;
       padding: 2px 7px;
@@ -400,19 +400,19 @@
     }
 
     .max-speed-pill .max-lbl {
-      font-size: clamp(9.5px, 3.8cqi, 13px);
+      font-size: clamp(11px, 4.4cqi, 13.5px);
       font-weight: 800;
       letter-spacing: 0.6px;
       color: var(--accent-amber);
     }
     .max-speed-pill .max-val {
-      font-size: clamp(13px, 5.8cqi, 21px);
+      font-size: clamp(16px, 6.8cqi, 23px);
       font-weight: 800;
       color: var(--text-primary);
       line-height: 1;
     }
     .max-speed-pill .max-unit {
-      font-size: clamp(9px, 3.4cqi, 12px);
+      font-size: clamp(10.5px, 4cqi, 13px);
       font-weight: 700;
       color: var(--text-secondary);
     }
@@ -426,13 +426,13 @@
       min-height: 0;
     }
 
-    /* Rect 1/3: Fluid Clock Card (Scales smoothly with container size!) */
+    /* Rect 1/3: Fluid High-Contrast Clock Card */
     .clock-card {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: clamp(4px, 1vmin, 10px) clamp(8px, 1.5vmin, 14px);
+      padding: clamp(4px, 6cqh, 9px) clamp(8px, 4cqi, 14px);
       cursor: pointer;
       min-width: 0;
       min-height: 0;
@@ -445,22 +445,24 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: space-evenly;
+      justify-content: space-between;
       min-width: 0;
     }
 
     .digital-time-row {
+      flex: 1;
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 6px;
       max-width: 100%;
+      min-height: 0;
     }
 
     .digital-time {
-      font-size: clamp(22px, min(18cqi, 52cqh), 58px);
+      font-size: clamp(24px, min(19cqi, 56cqh), 58px);
       font-weight: 800;
-      letter-spacing: -1.2px;
+      letter-spacing: -1px;
       line-height: 0.95;
       font-variant-numeric: tabular-nums;
       color: var(--text-primary);
@@ -468,9 +470,11 @@
     }
 
     .digital-ampm {
-      font-size: clamp(10px, min(5.5cqi, 18cqh), 16px);
+      font-size: clamp(11px, min(6cqi, 24cqh), 17px);
       color: var(--accent);
       font-weight: 800;
+      align-self: flex-end;
+      padding-bottom: 2px;
     }
 
     .digital-meta-row {
@@ -479,14 +483,20 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      font-size: clamp(10px, min(4.8cqi, 17cqh), 14.5px);
+      font-size: clamp(11px, min(5.4cqi, 23cqh), 15px);
       font-weight: 700;
       color: var(--text-secondary);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
       overflow: hidden;
+      border-top: 1px solid var(--divider);
+      padding-top: 3px;
     }
-    .digital-meta-row strong { color: var(--accent); }
+    .digital-meta-row > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .digital-meta-row strong { color: var(--accent); font-weight: 800; }
 
     #analogClockCanvas {
       width: 100%;
@@ -494,89 +504,41 @@
       display: none;
     }
 
-    /* Rects 2/3 & 3/3: Container-Query Fluid Weather Cards (ZERO Clipping on Any Screen!) */
+    /* Rects 2/3 & 3/3: Crisp 2-Row High-Contrast Weather Cards (Never Clipped, Never Overflows!) */
     .weather-rect {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: clamp(5px, 7cqh, 10px) clamp(8px, 4cqi, 14px);
+      padding: clamp(5px, 7cqh, 9px) clamp(8px, 3.8cqi, 13px);
       cursor: pointer;
       min-width: 0;
       min-height: 0;
+      gap: 3px;
       container-type: size;
     }
 
-    .w-rect-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 5px;
-      min-width: 0;
-    }
-
-    .w-loc-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: clamp(9px, min(4cqi, 14cqh), 12.5px);
-      font-weight: 800;
-      letter-spacing: 0.35px;
-      text-transform: uppercase;
-      color: var(--accent);
-      min-width: 0;
-      overflow: hidden;
-    }
-    .w-loc-pill.dest { color: var(--accent-dest); }
-    .w-loc-pill span {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .w-hl-badge {
-      font-size: clamp(9px, min(3.8cqi, 13.5cqh), 12px);
-      font-weight: 700;
-      color: var(--text-muted);
-      white-space: nowrap;
-      flex-shrink: 0;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .w-city-btn {
-      height: clamp(18px, 22cqh, 24px);
-      padding: 0 7px;
-      border-radius: 999px;
-      border: 1px solid var(--pill-border);
-      background: var(--pill-bg);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
-      font-size: clamp(9px, min(3.8cqi, 13cqh), 11.5px);
-      font-weight: 700;
-      cursor: pointer;
-      flex-shrink: 0;
-      white-space: nowrap;
-    }
-    .w-city-btn:active { transform: scale(0.95); }
-
-    .w-rect-mid {
+    .w-row-main {
+      flex: 1;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
       min-width: 0;
+      min-height: 0;
     }
 
-    .w-temp-pair {
+    .w-main-left {
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
+      gap: clamp(5px, 2cqi, 8px);
+      min-width: 0;
+      flex: 1;
     }
 
     .w-icon-box {
-      width: clamp(20px, 28cqh, 30px);
-      height: clamp(20px, 28cqh, 30px);
-      border-radius: 7px;
+      width: clamp(22px, 36cqh, 30px);
+      height: clamp(22px, 36cqh, 30px);
+      border-radius: 8px;
       background: var(--pill-active-bg);
       color: var(--accent);
       display: flex;
@@ -590,18 +552,46 @@
     }
 
     .w-temp-num {
-      font-size: clamp(18px, min(11cqi, 32cqh), 34px);
+      font-size: clamp(20px, min(12cqi, 44cqh), 34px);
       font-weight: 800;
       letter-spacing: -0.7px;
       line-height: 1;
       font-variant-numeric: tabular-nums;
       color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .w-loc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: clamp(11px, min(5.4cqi, 23cqh), 15px);
+      font-weight: 800;
+      letter-spacing: 0.25px;
+      text-transform: uppercase;
+      color: var(--accent);
+      min-width: 0;
+      overflow: hidden;
+    }
+    .w-loc-pill.dest { color: var(--accent-dest); }
+    .w-loc-pill span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .w-main-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 1;
+      min-width: 0;
     }
 
     .w-cond-text {
-      font-size: clamp(10.5px, min(4.8cqi, 16cqh), 15px);
+      font-size: clamp(11px, min(5cqi, 21cqh), 14.5px);
       font-weight: 700;
-      color: var(--text-secondary);
+      color: var(--text-primary);
       text-align: right;
       white-space: nowrap;
       overflow: hidden;
@@ -609,34 +599,64 @@
       min-width: 0;
     }
 
+    .w-city-btn {
+      height: clamp(20px, 30cqh, 25px);
+      padding: 0 7px;
+      border-radius: 999px;
+      border: 1px solid var(--pill-border);
+      background: var(--pill-bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: clamp(10px, min(4.2cqi, 18cqh), 12px);
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .w-city-btn:active { transform: scale(0.95); }
+
     .w-rect-foot {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 4px;
+      gap: 6px;
       border-top: 1px solid var(--divider);
-      padding-top: 2px;
-      font-size: clamp(9px, min(3.9cqi, 13.5cqh), 13px);
+      padding-top: 3px;
+      font-size: clamp(10.5px, min(4.6cqi, 21cqh), 13.5px);
       font-weight: 600;
       color: var(--text-secondary);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
       overflow: hidden;
+      flex-shrink: 0;
+    }
+    .w-rect-foot > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .w-rect-foot strong {
       color: var(--text-primary);
       font-weight: 800;
     }
+    .w-hl-badge {
+      color: var(--accent);
+      font-weight: 800;
+    }
 
-    /* === ROW B: Enlarged Rectangular Trip & Telemetry Card (Flexible 82px–102px) === */
+    @container (max-width: 235px) {
+      .w-hl-badge { display: none; }
+      .w-cond-text { display: none; }
+    }
+
+    /* === ROW B: High-Contrast Rectangular Trip & Telemetry Card === */
     .trip-strip {
-      flex: 0.48;
-      min-height: 70px;
-      max-height: 90px;
+      flex: 0.56;
+      min-height: 76px;
+      max-height: 98px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: clamp(6px, 1vmin, 10px) clamp(8px, 1.3vmin, 12px);
+      padding: clamp(6px, 0.9vmin, 9px) clamp(8px, 1.3vmin, 12px);
       gap: 5px;
       border-radius: var(--radius-lg);
       container-type: inline-size;
@@ -654,7 +674,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: clamp(10.5px, 2cqi, 13.5px);
+      font-size: clamp(11.5px, 2.25cqi, 15px);
       font-weight: 700;
       color: var(--text-secondary);
       min-width: 0;
@@ -700,29 +720,31 @@
     }
 
     .trip-pill .t-lbl {
-      font-size: clamp(8.5px, 1.45cqi, 10.5px);
+      font-size: clamp(10px, 1.7cqi, 12px);
       font-weight: 800;
-      letter-spacing: 0.45px;
-      color: var(--text-muted);
+      letter-spacing: 0.4px;
+      color: var(--text-secondary);
       text-transform: uppercase;
       line-height: 1.05;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .trip-pill .t-val {
-      font-size: clamp(13px, 2.5cqi, 21px);
+      font-size: clamp(15px, 2.8cqi, 22px);
       font-weight: 800;
       color: var(--text-primary);
       font-variant-numeric: tabular-nums;
-      line-height: 1.18;
-      margin-top: 2px;
+      line-height: 1.15;
+      margin-top: 1px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .trip-pill .t-unit {
-      font-size: clamp(9px, 1.45cqi, 11.5px);
+      font-size: clamp(10px, 1.7cqi, 12.5px);
       font-weight: 700;
       color: var(--accent);
       margin-left: 2px;
@@ -737,14 +759,14 @@
 
     .trip-action-btn {
       height: 100%;
-      padding: 0 clamp(8px, 1.6cqi, 14px);
+      padding: 0 clamp(9px, 1.8cqi, 15px);
       border-radius: 10px;
       border: 1px solid var(--pill-border);
       background: var(--pill-bg);
       color: var(--text-primary);
       font-family: var(--font-sans);
-      font-size: clamp(10.5px, 1.7cqi, 13px);
-      font-weight: 700;
+      font-size: clamp(11.5px, 1.95cqi, 14px);
+      font-weight: 800;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -767,7 +789,7 @@
 
     /* === ROW C: Unified Media Center === */
     .media-card {
-      flex: 1.72;
+      flex: 1.48;
       min-height: 0;
       display: flex;
       flex-direction: column;
@@ -794,7 +816,7 @@
       background: transparent;
       color: var(--text-secondary);
       font-family: var(--font-sans);
-      font-size: clamp(11px, 2cqi, 14px);
+      font-size: clamp(12px, 2.25cqi, 15px);
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
@@ -1124,14 +1146,14 @@
       color: var(--accent);
     }
 
-    /* === ROW D: World-Class Smart Driving Utilities Bar (Uses Remaining Space!) === */
+    /* === ROW D: High-Contrast Smart Driving Utilities Bar === */
     .smart-bar {
-      height: clamp(44px, 5.8cqh, 52px);
+      height: clamp(48px, 6.4cqh, 58px);
       flex-shrink: 0;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 6px;
-      padding: 6px 8px;
+      padding: 5px 8px;
       border-radius: 16px;
       container-type: inline-size;
     }
@@ -1167,8 +1189,8 @@
     }
 
     .smart-ico {
-      width: clamp(22px, 4cqi, 28px);
-      height: clamp(22px, 4cqi, 28px);
+      width: clamp(24px, 4.2cqi, 30px);
+      height: clamp(24px, 4.2cqi, 30px);
       border-radius: 8px;
       background: var(--pill-bg);
       display: flex;
@@ -1179,35 +1201,39 @@
 
     .smart-txt {
       min-width: 0;
+      flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: center;
     }
 
     .smart-lbl {
-      font-size: clamp(8.5px, 1.5cqi, 10.5px);
+      font-size: clamp(9.5px, 1.7cqi, 11.5px);
       font-weight: 800;
-      letter-spacing: 0.35px;
-      color: var(--text-muted);
+      letter-spacing: 0.3px;
+      color: var(--text-secondary);
       text-transform: uppercase;
+      line-height: 1.05;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .smart-val {
-      font-size: clamp(11px, 2cqi, 14px);
+      font-size: clamp(12.5px, 2.3cqi, 15.5px);
       font-weight: 800;
       color: var(--text-primary);
+      line-height: 1.15;
+      margin-top: 1px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       font-variant-numeric: tabular-nums;
     }
 
-    /* === 3. Customizable App Sidebar Rail (Zero Clipped Labels!) === */
+    /* === 3. Customizable App Sidebar Rail (Zero Clipped Labels, Crisp Legibility!) === */
     .side-rail {
-      width: clamp(66px, 9cqi, 82px);
+      width: clamp(70px, 9.5cqi, 86px);
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
@@ -1241,18 +1267,18 @@
 
     .rail-btn {
       width: 100%;
-      height: clamp(48px, 6.8cqh, 58px);
-      padding: 5px 3px;
+      height: clamp(50px, 7.2cqh, 60px);
+      padding: 4px 3px;
       border-radius: 13px;
       border: 1px solid var(--pill-border);
       background: var(--pill-bg);
-      color: var(--text-secondary);
+      color: var(--text-primary);
       font-family: var(--font-sans);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 3px;
       cursor: pointer;
       flex-shrink: 0;
       overflow: hidden;
@@ -1260,28 +1286,34 @@
     }
     .rail-btn:active { transform: scale(0.92); }
     .rail-btn.maps-split {
-      background: rgba(16, 185, 129, 0.14);
-      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.50);
       color: var(--accent-green);
     }
     .rail-btn.edit-rail {
-      height: 40px;
+      height: 48px;
+      padding: 4px 3px;
+      gap: 2px;
       background: transparent;
       border-style: dashed;
       color: var(--accent);
     }
+    .rail-btn.edit-rail svg {
+      width: 16px;
+      height: 16px;
+    }
     .rail-btn svg {
-      width: clamp(18px, 2.6vmin, 22px);
-      height: clamp(18px, 2.6vmin, 22px);
+      width: clamp(19px, 2.7vmin, 23px);
+      height: clamp(19px, 2.7vmin, 23px);
       flex-shrink: 0;
       display: block;
     }
     .rail-btn span {
       display: block;
       width: 100%;
-      font-size: clamp(8.5px, 1.15cqi, 10.5px);
+      font-size: clamp(10px, 1.35cqi, 11.5px);
       font-weight: 700;
-      line-height: 1.1;
+      line-height: 1.15;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1655,7 +1687,7 @@
       }
       .upper-cockpit {
         flex: none;
-        height: 255px;
+        height: 270px;
       }
       .trip-strip {
         flex: none;
@@ -1812,49 +1844,42 @@
               <canvas id="analogClockCanvas"></canvas>
             </div>
 
-            <!-- Rect 2/3: Current Location Weather -->
+            <!-- Rect 2/3: Current Location Weather (Crisp 2-Row Layout) -->
             <div class="glass-card weather-rect" id="currentWeatherCard" title="Tap for Current Location detailed forecast">
-              <div class="w-rect-top">
-                <div class="w-loc-pill">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
-                  </svg>
-                  <span id="curLocLabel">CURRENT</span>
-                </div>
-                <span class="w-hl-badge" id="curHL">H:--° L:--°</span>
-              </div>
-              <div class="w-rect-mid">
-                <div class="w-temp-pair">
+              <div class="w-row-main">
+                <div class="w-main-left">
                   <div class="w-icon-box" id="curWeatherIcon"></div>
                   <div class="w-temp-num" id="curTemp">--°</div>
+                  <div class="w-loc-pill">
+                    <span id="curLocLabel">CURRENT</span>
+                  </div>
                 </div>
-                <div class="w-cond-text" id="curCond">Loading...</div>
+                <div class="w-main-right">
+                  <div class="w-cond-text" id="curCond">Loading...</div>
+                </div>
               </div>
               <div class="w-rect-foot">
+                <span class="w-hl-badge" id="curHL">H:--° L:--°</span>
                 <span>Feels <strong id="curFeels">--°</strong></span>
                 <span>Hum <strong id="curHum">--%</strong></span>
                 <span>Wind <strong id="curWind">--</strong></span>
               </div>
             </div>
 
-            <!-- Rect 3/3: Destination / Selected City Weather -->
+            <!-- Rect 3/3: Destination / Selected City Weather (Crisp 2-Row Layout) -->
             <div class="glass-card weather-rect" id="destWeatherCard" title="Tap for Destination forecast or change city">
-              <div class="w-rect-top">
-                <div class="w-loc-pill dest">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                    <circle cx="12" cy="10" r="3"></circle>
-                  </svg>
-                  <span id="destCityName">Alexandria</span>
-                </div>
-                <button class="w-city-btn" id="btnPickDestCity">City ▾</button>
-              </div>
-              <div class="w-rect-mid">
-                <div class="w-temp-pair">
+              <div class="w-row-main">
+                <div class="w-main-left">
                   <div class="w-icon-box dest" id="destWeatherIcon"></div>
                   <div class="w-temp-num" id="destTemp">--°</div>
+                  <div class="w-loc-pill dest">
+                    <span id="destCityName">Alexandria</span>
+                  </div>
                 </div>
-                <div class="w-cond-text" id="destCond">Loading...</div>
+                <div class="w-main-right">
+                  <div class="w-cond-text" id="destCond">Loading...</div>
+                  <button class="w-city-btn" id="btnPickDestCity">City ▾</button>
+                </div>
               </div>
               <div class="w-rect-foot">
                 <span>Feels <strong id="destFeels">--°</strong></span>
@@ -1874,7 +1899,7 @@
               <span class="trip-route-arrow">→</span>
               <span>To: <strong id="tripToLabel">Alexandria</strong></span>
             </div>
-            <span style="font-size:10px; font-weight:700; color:var(--text-muted); white-space:nowrap;" id="tripStartStamp">Started --:--</span>
+            <span style="font-size:clamp(11px, 1.8cqi, 13px); font-weight:700; color:var(--text-secondary); white-space:nowrap;" id="tripStartStamp">Started --:--</span>
           </div>
 
           <div class="trip-body-row">
@@ -2572,8 +2597,8 @@
         const size = Math.min(w, h);
         const cx = w / 2;
         const cy = h / 2 + size * 0.04;
-        const radius = size * 0.42;
-        const stroke = Math.max(9, Math.min(18, size * 0.075));
+        const radius = size * 0.445;
+        const stroke = Math.max(10, Math.min(20, size * 0.08));
 
         const startAngle = (135 * Math.PI) / 180;
         const endAngle = (405 * Math.PI) / 180;
@@ -2633,12 +2658,12 @@
         ctx.fillStyle = overLimit ? cssVar("--accent-red") : cssVar("--text-primary");
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.font = `800 ${Math.round(size * 0.30)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.font = `800 ${Math.round(size * 0.34)}px -apple-system, BlinkMacSystemFont, sans-serif`;
         ctx.fillText(String(Math.round(clamped)), cx, cy - size * 0.03);
 
         ctx.fillStyle = cssVar("--text-secondary");
-        ctx.font = `700 ${Math.round(size * 0.075)}px -apple-system, BlinkMacSystemFont, sans-serif`;
-        ctx.fillText("KM/H", cx, cy + size * 0.16);
+        ctx.font = `800 ${Math.round(size * 0.095)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.fillText("KM/H", cx, cy + size * 0.17);
       };
 
       // ============================================================
